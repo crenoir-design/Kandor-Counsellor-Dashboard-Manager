@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kandor – Students</title>
+
+  <!-- Tailwind CSS (Forms + Container Queries) -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet"/>
+
+  <!-- Theme -->
+  <style type="text/tailwindcss">
+    :root{
+      --bg-primary:#1A1625;
+      --bg-secondary:#2A2438;
+      --bg-tertiary:#3E3852;
+      --text-primary:#F9FAFB;
+      --text-secondary:#D1D5DB;
+      --text-lists:#E3DDF8;            /* lighter label color for "Lists:" + list tabs */
+      --accent-purple:#9F7AEA;
+      --accent-purple-dark:#6f54c0;     /* darker hover for ALL */
+      --accent-purple-hover:#e5def72d; /* lighter hover */
+      --kandor-green:#10B981;
+      --card-dark:#221E30;
+      --card-border:#3A334E;
+      --dot-dark:#2b1f4a;
+    }
+    html{scroll-behavior:smooth;}
+    body{font-family:'Inter',sans-serif;background-color:var(--bg-primary);color:var(--text-primary);}
+
+    /* Toggle & buttons */
+    .toggle-btn.active{background-color:var(--accent-purple)!important;}
+    .btn-disabled{ @apply opacity-50 cursor-not-allowed; }
+
+    /* Chips & pills */
+    .chip{ @apply px-4 h-10 flex items-center rounded-full bg-[var(--bg-tertiary)] text-sm; }
+    .pill{ @apply inline-flex items-center px-2.5 h-7 rounded-full text-xs font-semibold bg-[var(--accent-purple)] text-white; }
+
+    /* Toolbar */
+    .toolbar-row{ @apply flex items-center justify-between; }
+    .toolbar-menu{display:none;position:absolute;right:0;top:100%;min-width:220px}
+    .toolbar-wrap{ padding-bottom:.5rem; } /* keeps right tools off the bottom border */
+
+    /* Icon-only small buttons with circular hover */
+    .icon-ghost{ @apply p-2 rounded-full; }
+    .icon-ghost:hover{ @apply bg-white/10; }
+    .icon-ghost.active .material-icons{ @apply text-yellow-300; }
+
+    /* Tabs */
+    .lists-container { @apply flex items-center gap-2 flex-wrap; }
+    .tab-list { @apply flex items-center gap-4 flex-wrap; }
+
+    /* ALL tab */
+    .tab-all{
+      @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg font-bold mb-1;   /* extra vertical padding + tiny bottom margin so it never touches the divider */
+      background: transparent; color: var(--text-secondary);
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .tab-all .dot{ width:8px; height:8px; border-radius:9999px; background: var(--accent-purple); }
+    .tab-all-active{ color: white; background: var(--accent-purple); }
+    .tab-all-active .dot{ background: var(--dot-dark); }
+    .tab-all:hover{ background: var(--accent-purple-dark); color: white; } /* darker hover as requested */
+
+    /* Vertical separator + Lists label */
+    .v-sep{ @apply h-6 w-px bg-[var(--card-border)] mx-3; }
+    .lists-label{ @apply inline-flex items-center gap-2; color: var(--text-lists); }
+    .lists-label .material-icons{ @apply text-base; color: var(--text-lists); }
+
+    /* List tabs (11A/11B/12A) */
+    .tab-link{
+      @apply inline-flex items-center gap-2 pb-4 mb-[-2px];     /* sits nicely above the border */
+      color: var(--text-lists);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -18px;
+    }
+    .tab-link:hover{ @apply text-white; }
+    .tab-link-active{ @apply font-bold text-white; border-bottom-color: var(--accent-purple); }
+    .tab-link.starred span:last-child{ @apply font-semibold text-white; }
+
+    /* Star next to list label (only visible when list is starred) */
+    .list-star{ @apply inline-flex items-center justify-center; color:#FFD860; font-size:18px; line-height:1; }
+
+    /* Search input: borderless */
+    .search-box input{ @apply bg-transparent outline-none placeholder:text-[var(--text-secondary)] text-sm border-0 focus:ring-0 appearance-none; }
+
+    /* Card selection */
+    .student-card{
+      @apply relative p-6 rounded-xl border bg-[var(--card-dark)] shadow transition;
+      border-color: var(--card-border);
+    }
+    .student-card.selected{
+      border-color: var(--accent-purple);
+      box-shadow: 0 0 0 3px rgba(159,122,234,0.25);
+    }
+
+    /* Circular select chip (top-right) */
+    .select-chip{
+      @apply absolute top-3 right-3 rounded-full bg-[var(--bg-tertiary)] hover:bg-white/10 transition flex items-center justify-center;
+      width:36px; height:36px;
+    }
+    .select-chip .material-icons{ @apply text-[20px]; }
+    .select-chip.active{ @apply bg-[var(--accent-purple)]; }
+    .select-chip.active .material-icons{ @apply text-white; }
+
+    /* Message CTA */
+    .cta-row{ @apply mt-4; }
+    .btn-primary{ @apply w-full py-2 rounded-md bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-white font-medium transition; }
+    .status-badge{ @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-500/20 text-green-400; }
+
+    /* Bulk bar */
+@keyframes subtle-glow {
+  0%   { box-shadow: 0 0 6px rgba(159,122,234,0.2), 0 0 12px rgba(159,122,234,0.15) inset; }
+  50%  { box-shadow: 0 0 12px rgba(159,122,234,0.4), 0 0 20px rgba(159,122,234,0.25) inset; }
+  100% { box-shadow: 0 0 6px rgba(159,122,234,0.2), 0 0 12px rgba(159,122,234,0.15) inset; }
+}
+    .bulk-bar{ @apply bg-[var(--bg-secondary)] border border-[var(--card-border)] rounded-xl px-4 py-3 flex items-center justify-between shadow-lg;  @apply bg-[var(--bg-secondary)] border border-[var(--card-border)] rounded-xl px-4 py-3 flex items-center justify-between;
+  animation: subtle-glow 3s ease-in-out infinite; border:#6f54c050 2px solid; }
+    /* Keep hamburger dropdown visible on hover of wrapper */
+    .toolbar-wrap:hover .toolbar-menu{ display:block; }
+  </style>
+</head>
+
+<body class="flex h-screen overflow-hidden">
+  <!-- SIDEBAR -->
+  <aside class="w-64 bg-[var(--bg-secondary)] flex flex-col p-4 space-y-4 shadow-2xl z-20">
+    <div class="text-2xl font-bold text-white mb-4">kandor</div>
+    <nav class="flex flex-col space-y-2">
+      <a href="index.html" class="flex items-center p-3 rounded-lg hover:bg-[var(--bg-tertiary)] text-white">
+        <span class="material-icons text-2xl">dashboard</span><span class="ml-4 font-medium">Dashboard</span>
+      </a>
+        <a href="student.html" class="flex items-center p-3 rounded-lg bg-[var(--accent-purple)] text-white">
+        <span class="material-icons text-2xl">people</span><span class="ml-4 font-medium">Students</span>
+      </a>
+      <a href="counsellors.html" class="flex items-center p-3 rounded-lg hover:bg-[var(--bg-tertiary)] text-white">
+        <span class="material-icons text-2xl">groups</span><span class="ml-4 font-medium">Counselors</span>
+      </a>
+      <a href="settings.html" class="flex items-center p-3 rounded-lg hover:bg-[var(--bg-tertiary)] text-white">
+        <span class="material-icons text-2xl">settings</span><span class="ml-4 font-medium">Settings</span>
+      </a>
+    </nav>
+    <div class="flex-grow"></div>
+    <div class="p-4 bg-orange-500/10 border border-orange-500/30 rounded-lg text-center">
+      <h4 class="font-bold text-orange-400">Future Chatbot Module</h4>
+      <p class="text-sm text-orange-300 mt-1">AI-powered collaboration coming soon!</p>
+    </div>
+    <a href="#" class="flex items-center p-3 rounded-lg hover:bg-[var(--bg-tertiary)] text-white">
+      <span class="material-icons text-2xl">logout</span><span class="ml-4 font-medium">Logout</span>
+    </a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-[var(--bg-secondary)] border-b border-[var(--card-border)] p-4 flex justify-between items-center sticky top-0 z-20">
+      <h2 class="text-2xl font-semibold text-[var(--text-primary)]">Students</h2>
+      <div class="flex items-center space-x-4">
+        <button class="p-2 rounded-full hover:bg-[var(--bg-tertiary)]">
+          <span class="material-icons-outlined text-[var(--text-primary)]">notifications</span>
+        </button>
+        <div class="flex items-center">
+          <img class="w-10 h-10 rounded-full object-cover" src="https://i.pravatar.cc/80?u=manager-angel" alt="Manager"/>
+          <div class="ml-2">
+            <p class="text-sm font-semibold text-[var(--text-primary)]">Angel Noah</p>
+            <p class="text-xs text-[var(--text-secondary)]">Manager</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto">
+      <div class="max-w-6xl mx-auto pb-24">
+        <!-- TABS + TOOLS -->
+        <nav class="border-b border-[var(--bg-tertiary)] px-4 pt-6 pb-3">
+          <div class="toolbar-row">
+            <!-- LEFT: ALL + separator + Lists: + list tabs -->
+            <div class="lists-container">
+              <!-- ALL -->
+              <a href="#" id="tabAll" class="tab-all" data-key="ALL">
+                <span class="dot"></span><span>ALL</span>
+              </a>
+
+              <div class="v-sep"></div>
+
+              <span class="lists-label">
+                <span class="material-icons">format_list_bulleted</span><span>Lists:</span>
+              </span>
+
+              <div id="listTabs" class="tab-list"></div>
+            </div>
+
+            <!-- RIGHT: icons + add list + hamburger -->
+            <div class="relative toolbar-wrap">
+              <div class="flex items-center gap-2">
+                <!-- icon-only Add Student -->
+                <button id="quickAddStudent" class="icon-ghost" title="Add Student">
+                  <span class="material-icons">person_add</span>
+                </button>
+
+                <!-- icon-only Star this list (fills if current list starred) -->
+                <button id="toggleStarForCurrent" class="icon-ghost" title="Star this list">
+                  <span id="starToolbarIcon" class="material-icons">star_border</span>
+                </button>
+
+                <!-- Add List (bold) -->
+                <button id="openUploadModal" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-white text-sm font-bold">
+                  <span class="material-icons text-base">add</span> Add List
+                </button>
+
+                <!-- Hamburger -->
+                <button id="openToolbarMenu" class="px-3 py-3 flex items-center justify-center rounded-lg bg-[var(--bg-tertiary)] hover:bg-[var(--bg-tertiary)]/80">
+                <span class="material-icons">menu</span>
+                </button>
+              </div>
+
+              <!-- Dropdown -->
+              <div id="toolsMenu" class="toolbar-menu bg-[var(--bg-secondary)] border border-[var(--card-border)] rounded-lg shadow-xl mt-1">
+                <button id="toolReupload" class="w-full text-left px-4 py-2 hover:bg-white/10 flex items-center gap-2">
+                  <span class="material-icons text-base">upload_file</span> Re-upload List
+                </button>
+                <button id="toolDeleteList" class="w-full text-left px-4 py-2 hover:bg-white/10 flex items-center gap-2 text-red-300">
+                  <span class="material-icons text-base">delete_forever</span> Delete List
+                </button>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        <!-- Search & Filters -->
+        <div class="px-4 pt-6 flex flex-wrap items-center justify-between gap-4">
+          <div class="search-box flex gap-2 bg-[var(--bg-tertiary)] rounded-xl h-10 items-center px-4 flex-1">
+            <span class="material-icons-outlined text-[var(--text-secondary)] text-[20px]">search</span>
+            <input id="searchInput" placeholder="Search by name, course, country..."/>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <span class="filter-chip chip" data-filter="unassigned">🧷 Unassigned</span>
+            <span class="filter-chip chip" data-filter="help">🚩 Needs Help</span>
+            <span class="filter-chip chip" data-filter="track">✅ On Track</span>
+            <span class="filter-chip chip" data-filter="misalign">⚖️ Parent Misalign</span>
+            <span class="filter-chip chip" data-filter="starred">⭐ Starred</span>
+            <span class="filter-chip chip" data-filter="recent">⏳ Recently Active</span>
+          </div>
+        </div>
+
+        <!-- Sort + Grade pills (grade shown only when ALL is active) + View toggle -->
+        <div class="flex items-center justify-between px-4 pt-6">
+          <div class="flex items-center gap-3">
+            <label class="relative">
+              <span class="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] text-[18px]">filter_list</span>
+              <select id="sortSelect" class="h-10 pl-10 bg-[var(--bg-primary)] border border-[var(--card-border)] rounded-xl px-3 text-sm">
+                <option value="readiness">Sort by Readiness</option>
+                <option value="engagement">Sort by Engagement</option>
+                <option value="lastActive">Sort by Last Active</option>
+              </select>
+            </label>
+
+            <div id="gradePills" class="hidden md:flex items-center gap-2">
+              <button data-grade="11" class="grade-pill px-3 h-9 rounded-full border border-[var(--card-border)] text-sm">Grade 11</button>
+              <button data-grade="12" class="grade-pill px-3 h-9 rounded-full border border-[var(--card-border)] text-sm">Grade 12</button>
+            </div>
+          </div>
+
+          <div id="viewToggle" class="flex gap-2">
+            <button data-view="card" class="toggle-btn active flex items-center gap-1 px-3 h-10 rounded-full text-sm bg-[var(--bg-secondary)]">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4V4zm0 10h6v6H4v-6zm10-10h6v6h-6V4zm0 10h6v6h-6v-6z"/></svg>
+              <span>Card</span>
+            </button>
+            <button data-view="table" class="toggle-btn flex items-center gap-1 px-3 h-10 rounded-full text-sm bg-[var(--bg-tertiary)]">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 3v18M14 3v18"/></svg>
+              <span>Table</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Heading -->
+        <div class="px-4 pt-6">
+          <h3 id="contextHeading" class="text-xl font-bold text-white">ALL</h3>
+        </div>
+
+        <!-- Sticky Bulk actions bar (now below heading and sticky near top) -->
+        <div id="bulkBar" class="hidden px-4 pt-3 sticky top-[5px] z-20">
+  <div class="bulk-bar">
+            <div class="flex items-center gap-3 text-sm">
+              <label class="inline-flex items-center gap-2">
+                <input id="selectAllRowsProxy" type="checkbox" class="rounded border-[var(--card-border)] bg-transparent"/>
+                <span>Select</span>
+              </label>
+              <span>|</span>
+              <span><span id="bulkCount" class="font-semibold">0</span> selected</span>
+            </div>
+            <div class="flex items-center gap-2">
+  <button id="bulkAssign" class="bulk-btn px-3 py-1.5 rounded-lg bg-[var(--accent-purple)] text-white text-sm btn-disabled disabled:opacity-50" disabled>
+    <span class="material-icons text-base">group_add</span> Assign
+  </button>
+  <button id="bulkChange" class="bulk-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm btn-disabled disabled:opacity-50" disabled>
+    <span class="material-icons text-base">swap_horiz</span> Change
+  </button>
+  <button id="bulkDelete" class="bulk-btn px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm btn-disabled disabled:opacity-50" disabled>
+    <span class="material-icons text-base">delete</span> Delete
+  </button>
+</div>
+          </div>
+        </div>
+
+        <!-- Cards Grid -->
+        <section id="cardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 px-4 pt-4">
+          <!-- cards injected by JS -->
+        </section>
+
+        <!-- Table View -->
+        <section id="tableView" class="hidden px-4 pt-4">
+          <div class="overflow-x-auto rounded-lg border border-[var(--card-border)]">
+            <table class="min-w-[1200px] w-full bg-[var(--card-dark)]">
+              <thead class="bg-[var(--bg-secondary)]">
+                <tr>
+                  <th class="px-4 py-2 text-left">
+                    <input id="selectAllRows" type="checkbox" class="rounded border-[var(--card-border)] bg-transparent"/>
+                  </th>
+                  <th class="px-4 py-2 text-left">Name</th>
+                  <th class="px-4 py-2 text-left">Grade</th>
+                  <th class="px-4 py-2 text-left">Readiness</th>
+                  <th class="px-4 py-2 text-left">Status</th>
+                  <th class="px-4 py-2 text-left">Career</th>
+                  <th class="px-4 py-2 text-left">Country</th>
+                  <th class="px-4 py-2 text-left">Course</th>
+                  <th class="px-4 py-2 text-left">Assigned Counselor</th>
+                  <th class="px-4 py-2 text-left">Action</th>
+                  <th class="px-4 py-2 text-left">Delete</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody"><!-- rows injected by JS --></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Backdrop -->
+  <div id="backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden"></div>
+
+  <!-- Profile Drawer (unchanged content for demo) -->
+  <aside id="profilePanel" class="fixed right-0 top-0 h-full w-3/5 bg-[#1B1C24] shadow-2xl transform translate-x-full transition duration-250 z-40 overflow-y-auto">
+    <button id="closePanel" class="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10">
+      <span class="material-icons text-gray-300">close</span>
+    </button>
+    <div class="p-6 space-y-6">
+      <div class="sticky top-0 z-10 bg-[var(--bg-primary)]/70 backdrop-blur-md border-b border-[var(--card-border)] px-6 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <button id="backButton" class="text-gray-400 hover:text-white"><span class="material-icons">arrow_back</span></button>
+          <img src="https://i.pravatar.cc/80?u=student" class="w-12 h-12 rounded-full" alt=""/>
+          <div>
+            <h1 class="text-xl font-bold">Ahmed Khan's Dashboard</h1>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="bg-[var(--bg-tertiary)] text-xs font-medium px-2 py-0.5 rounded">Grade 12</span>
+              <span class="bg-green-500/20 text-green-300 text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1">
+                <span class="h-2 w-2 bg-green-400 rounded-full"></span>On Track
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="#session-notes-section" class="bg-[var(--bg-tertiary)] hover:bg-[var(--bg-tertiary)]/80 text-white font-medium py-2 px-3 rounded-lg flex items-center gap-2 text-sm transition whitespace-nowrap">
+            <span class="material-icons text-base">add</span>Add Notes
+          </a>
+          <button class="bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-white font-bold py-2 px-3 rounded-lg flex items-center gap-2 text-sm transition">
+            <span class="material-icons text-base">chat_bubble</span>Message
+          </button>
+        </div>
+      </div>
+      <!-- (profile sections omitted for brevity) -->
+    </div>
+  </aside>
+
+  <!-- Upload CSV Modal -->
+  <div id="uploadModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative mx-auto mt-24 w-[92%] max-w-lg rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--card-border)]">
+        <h3 class="text-lg font-semibold">Add Student List</h3>
+        <button id="closeUploadModal" class="p-2 rounded-full hover:bg-white/10"><span class="material-icons text-gray-300">close</span></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-[var(--text-secondary)]">Upload a .csv with <span class="font-medium text-white">name, email, grade</span>. Use our template.</p>
+        <a href="#" id="downloadTemplateLink" class="inline-flex items-center gap-2 text-[var(--accent-purple)] text-sm hover:underline">
+          <span class="material-icons text-base">description</span>Download CSV template
+        </a>
+        <label class="block">
+          <span class="block text-sm mb-2">Choose file</span>
+          <input id="csvInput" type="file" accept=".csv,.xlsx"
+                 class="block w-full text-sm file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:bg-[var(--accent-purple)] file:text-white hover:file:bg-[var(--accent-purple-hover)] bg-[var(--bg-primary)] border border-[var(--card-border)] rounded-lg"/>
+        </label>
+        <label class="block">
+          <span class="block text-sm mb-2">List name</span>
+          <input id="listNameInput" type="text" placeholder="e.g., Grade 11A"
+                 class="w-full bg-[var(--bg-primary)] border border-[var(--card-border)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-purple)] focus:ring-0"/>
+        </label>
+      </div>
+      <div class="flex items-center justify-end gap-3 px-5 py-4 border-t border-[var(--card-border)]">
+        <button id="cancelUpload" class="px-4 py-2 rounded-lg bg-[var(--bg-tertiary)] text-sm">Cancel</button>
+        <button id="confirmUpload" class="px-4 py-2 rounded-lg bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-sm font-semibold text-white">Upload & Create List</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Re-upload Modal -->
+  <div id="reuploadModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative mx-auto mt-20 w-[92%] max-w-2xl rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-lg font-semibold">Re-upload List</h3>
+        <button id="closeReupload" class="p-2 rounded-full hover:bg-white/10"><span class="material-icons text-gray-300">close</span></button>
+      </div>
+      <div class="p-5 grid md:grid-cols-2 gap-4">
+        <div>
+          <h4 class="text-sm font-semibold mb-2">New students added</h4>
+          <ul id="reuploadAdded" class="text-sm text-[var(--text-secondary)] space-y-1"><li>— (preview)</li></ul>
+        </div>
+        <div>
+          <h4 class="text-sm font-semibold mb-2">Old students removed</h4>
+          <ul id="reuploadRemoved" class="text-sm text-[var(--text-secondary)] space-y-1"><li>— (preview)</li></ul>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block">
+            <span class="block text-sm mb-2">Upload new CSV</span>
+            <input id="reuploadInput" type="file" accept=".csv,.xlsx"
+                   class="block w-full text-sm file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:bg-[var(--accent-purple)] file:text-white hover:file:bg-[var(--accent-purple-hover)] bg-[var(--bg-primary)] border border-[var(--card-border)] rounded-lg"/>
+          </label>
+        </div>
+      </div>
+      <div class="px-5 py-4 border-t border-[var(--card-border)] flex items-center justify-end gap-3">
+        <button id="cancelReupload" class="px-4 py-2 rounded-lg bg-[var(--bg-tertiary)] text-sm">Cancel</button>
+        <button id="confirmReupload" class="px-4 py-2 rounded-lg bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-white text-sm font-semibold">Apply Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (reusable) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative mx-auto mt-28 w-[92%] max-w-sm rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--card-border)]">
+        <h3 id="confirmTitle" class="text-lg font-semibold">Confirm delete</h3>
+      </div>
+      <div class="p-5">
+        <p id="confirmMessage" class="text-sm text-[var(--text-secondary)]">Are you sure?</p>
+      </div>
+      <div class="flex items-center justify-end gap-3 px-5 py-4 border-t border-[var(--card-border)]">
+        <button id="confirmCancel" class="px-4 py-2 rounded-lg bg-[var(--bg-tertiary)] text-sm">Cancel</button>
+        <button id="confirmOk" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-sm font-semibold text-white">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Student Modal -->
+  <div id="addStudentModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative mx-auto mt-28 w-[92%] max-w-md rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-lg font-semibold">Add Student to Current List</h3>
+        <button class="p-2 rounded-full hover:bg-white/10" id="closeAddStudent"><span class="material-icons text-gray-300">close</span></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <label class="block">
+          <span class="block text-sm mb-1">Full name</span>
+          <input id="newStudentName" type="text" class="w-full bg-[var(--bg-primary)] border border-[var(--card-border)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-purple)] focus:ring-0" placeholder="e.g., Riya Sharma"/>
+        </label>
+        <label class="block">
+          <span class="block text-sm mb-1">Mobile number</span>
+          <input id="newStudentPhone" type="tel" class="w-full bg-[var(--bg-primary)] border border-[var(--card-border)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-purple)] focus:ring-0" placeholder="+91 98765 43210"/>
+        </label>
+      </div>
+      <div class="px-5 py-4 border-t border-[var(--card-border)] flex items-center justify-end gap-3">
+        <button id="cancelAddStudent" class="px-4 py-2 rounded-lg bg-[var(--bg-tertiary)] text-sm">Cancel</button>
+        <button id="confirmAddStudent" class="px-4 py-2 rounded-lg bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-white text-sm font-semibold">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assign to Counselor Modal (pulls counselors from dummy data for now) -->
+  <div id="assignModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative mx-auto mt-24 w-[92%] max-w-3xl rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-lg font-semibold">Assign selected students to counselor(s)</h3>
+        <button id="closeAssign" class="p-2 rounded-full hover:bg-white/10"><span class="material-icons text-gray-300">close</span></button>
+      </div>
+      <div class="p-5">
+        <div id="counselorGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"><!-- counselor cards injected by JS --></div>
+      </div>
+      <div class="px-5 py-4 border-t border-[var(--card-border)] flex items-center justify-end gap-3">
+        <button id="cancelAssign" class="px-4 py-2 rounded-lg bg-[var(--bg-tertiary)] text-sm">Cancel</button>
+        <button id="confirmAssign" class="px-4 py-2 rounded-lg bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-white text-sm font-semibold">Assign</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script>
+    /***********************
+     * DUMMY DATA (replace with backend data)
+     * -----------------------------------------------------------
+     * TODO: Replace arrays below with API calls to your backend.
+     * Keep the same structure or map results in the renderers.
+     ***********************/
+    let lists = [
+      { key:'11A', label:'Grade 11A', starred:true,  deletable:true },
+      { key:'11B', label:'Grade 11B', starred:false, deletable:true },
+      { key:'12A', label:'Grade 12A', starred:false, deletable:true },
+      { key:'12B', label:'Grade 12B', starred:true,  deletable:true },
+    ];
+
+    // Generate a bunch of students per list for experimentation
+    const NAMES = ['Ahmed Khan','Riya Sharma','Omar Ali','Sara Malik','Ishaan Verma','Fatima Noor','Zainab Patel','Kabir Chauhan','Noah Smith','Aisha Khan','Emily Chen','Hassan Raza','Maya Gupta','Liam Jones','Zara Qureshi','Arjun Nair','Nadia Rahman','Yusuf Iqbal','Karan Mehta','Priya Das'];
+    function mkStudent(id, name, grade, status, career, country, course, readiness){
+      return { id, name, grade, status, career, country, course, readiness, assignedTo:null, lastActiveHours: Math.floor(1+Math.random()*72) };
+    }
+    const DUMMY_STUDENTS = {
+      /* TODO: backend should return students grouped by list OR a flat list with listKey. */
+      '11A': Array.from({length:14}, (_,i)=> mkStudent('11A_'+i, NAMES[i%NAMES.length], 11, i%5===0?'help':'track', 'Computer Science', 'Canada', 'B.Sc. CS (Hons)', 60+((i*7)%35))),
+      '11B': Array.from({length:12}, (_,i)=> mkStudent('11B_'+i, NAMES[(i+4)%NAMES.length], 11, i%4===0?'misalign':(i%3===0?'help':'track'), 'Business', 'UK', 'BBA', 50+((i*9)%45))),
+      '12A': Array.from({length:16}, (_,i)=> mkStudent('12A_'+i, NAMES[(i+8)%NAMES.length], 12, i%6===0?'help':'track', 'Data Science', 'USA', 'B.Sc. DS', 55+((i*6)%42))),
+      '12B': Array.from({length:15}, (_,i)=> mkStudent('12B_'+i, NAMES[(i+2)%NAMES.length], 12, i%5===0?'misalign':'track', 'Pharmacy', 'Canada', 'B.Pharm', 58+((i*5)%40)))
+    };
+
+    // Counselors (for Assign modal)
+    const DUMMY_COUNSELORS = [
+      /* TODO: backend: replace with counselors list (+workload, grades, lists). */
+      { id:'c1', name:'Aisha Khan', photo:'https://i.pravatar.cc/64?u=c1', grades:[11,12], lists:['11A','12A'], load:18 },
+      { id:'c2', name:'Omar Siddiqui', photo:'https://i.pravatar.cc/64?u=c2', grades:[11],    lists:['11A','11B'], load:12 },
+      { id:'c3', name:'Noah Smith',    photo:'https://i.pravatar.cc/64?u=c3', grades:[12],    lists:['12A','12B'], load:20 },
+      { id:'c4', name:'Zara Patel',    photo:'https://i.pravatar.cc/64?u=c4', grades:[11,12], lists:['11B','12B'], load:9  },
+      { id:'c5', name:'Emily Chen',    photo:'https://i.pravatar.cc/64?u=c5', grades:[11],    lists:['11A'],       load:7  },
+      { id:'c6', name:'Hassan Raza',   photo:'https://i.pravatar.cc/64?u=c6', grades:[12],    lists:['12A'],       load:5  },
+    ];
+
+    /***************
+     * Page State
+     ***************/
+    let currentListKey = 'ALL';
+    let currentListName = 'ALL';
+    let currentGradeFilter = null;       // '11' | '12' (only for ALL)
+    let currentFilterChip = null;        // 'unassigned'|'help'|'track'|'misalign'|'starred'|'recent'
+    let cardSelections = new Set();      // student IDs in card view
+    let tableSelections = new Set();     // student IDs in table view
+
+    /***************
+     * Helpers
+     ***************/
+    const qs = (s,root=document)=>root.querySelector(s);
+    const qsa = (s,root=document)=>[...root.querySelectorAll(s)];
+    const byId = (id)=>document.getElementById(id);
+
+    function labelForFilter(key){
+      switch(key){
+        case 'unassigned': return 'Unassigned';
+        case 'help': return 'Needs Help';
+        case 'track': return 'On Track';
+        case 'misalign': return 'Parent Misalign';
+        case 'starred': return 'Starred';
+        case 'recent': return 'Recently Active';
+        default: return key;
+      }
+    }
+
+    function getAllStudents(){
+      // Flatten all lists to a single array when needed
+      return Object.entries(DUMMY_STUDENTS).flatMap(([listKey, arr]) =>
+        arr.map(s => ({...s, listKey}))
+      );
+    }
+
+    function getCurrentStudents(){
+      let list = [];
+      if(currentListKey==='ALL'){
+        list = getAllStudents();
+        if(currentGradeFilter){ list = list.filter(s => String(s.grade)===String(currentGradeFilter)); }
+      }else{
+        list = (DUMMY_STUDENTS[currentListKey]||[]).map(s=>({...s, listKey: currentListKey}));
+      }
+
+      // search
+      const query = qs('#searchInput').value.trim().toLowerCase();
+      if(query){
+        list = list.filter(s =>
+          s.name.toLowerCase().includes(query) ||
+          s.course.toLowerCase().includes(query) ||
+          s.country.toLowerCase().includes(query)
+        );
+      }
+
+      // filter chip
+      if(currentFilterChip==='help'){ list = list.filter(s=>s.status==='help'); }
+      if(currentFilterChip==='track'){ list = list.filter(s=>s.status==='track'); }
+      if(currentFilterChip==='misalign'){ list = list.filter(s=>s.status==='misalign'); }
+      if(currentFilterChip==='unassigned'){ list = list.filter(s=>!s.assignedTo); }
+      if(currentFilterChip==='recent'){ list = list.filter(s=>s.lastActiveHours<=24); }
+      if(currentFilterChip==='starred'){ /* Optional: keep for future */ }
+
+      // sort (basic demo)
+      const sort = qs('#sortSelect').value;
+      if(sort==='readiness'){ list.sort((a,b)=>b.readiness-a.readiness); }
+      else if(sort==='lastActive'){ list.sort((a,b)=>a.lastActiveHours-b.lastActiveHours); }
+
+      return list;
+    }
+
+function renderContextHeading(){
+  const heading = qs('#contextHeading');
+  let title = '';
+  if(currentListKey === 'ALL'){
+    title = currentGradeFilter ? `${currentGradeFilter==='11'?'11th':'12th'} Grade` : 'ALL';
+  } else {
+    title = `List: ${currentListName}`;
+  }
+
+  const pill = currentFilterChip
+    ? ` <span class="mx-2">—</span><span class="pill">${labelForFilter(currentFilterChip)} <span id="clearFilterPill" class="close-pill material-icons text-[16px] align-middle">close</span></span>`
+    : '';
+
+  heading.innerHTML = title + pill;
+
+  // close (X) to clear current filter
+  const closer = byId('clearFilterPill');
+  if (closer) {
+    closer.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      currentFilterChip = null;
+      // also clear chip highlight
+      qsa('.filter-chip').forEach(c=>c.classList.remove('ring-2','ring-purple-400'));
+      renderEverything();
+    });
+  }
+}
+
+    /*****************
+     * Tabs (ALL + Lists)
+     *****************/
+    function renderTabs(){
+      // ALL button states
+      const tabAll = byId('tabAll');
+      tabAll.classList.toggle('tab-all-active', currentListKey==='ALL');
+
+      const row = byId('listTabs');
+      row.innerHTML = '';
+
+      // Starred lists appear first
+      const listsSorted = lists
+        .slice()
+        .sort((a,b)=> Number(b.starred) - Number(a.starred) || a.label.localeCompare(b.label));
+
+      for(const l of listsSorted){
+        const a = document.createElement('a');
+        a.href='#';
+        a.dataset.key=l.key;
+        a.className='tab-link';
+        if (l.starred) a.classList.add('starred'); // make starred labels slightly bolder
+        const starHTML = l.starred ? `<span class="list-star material-icons" title="Starred">star</span>` : '';
+        a.innerHTML = `${starHTML}<span>${l.label}</span>`;
+        if(currentListKey===l.key){ a.classList.add('tab-link-active'); }
+
+        a.addEventListener('click',(e)=>{
+          // (left star is just an indicator; click anywhere switches tab)
+          e.preventDefault();
+          setActiveTab(l.key,l.label);
+        });
+
+        row.appendChild(a);
+      }
+
+      updateStarToolbarIcon(); // keep right star icon in sync with selected tab
+    }
+
+    function setActiveTab(key,label){
+      currentListKey = key;
+      currentListName = label;
+
+      // Grade pills only on ALL
+      const pills = qs('#gradePills');
+      pills.classList.toggle('hidden', currentListKey !== 'ALL');
+      if(currentListKey !== 'ALL'){
+        currentGradeFilter = null;
+        qsa('.grade-pill').forEach(b=>b.classList.remove('ring-2','ring-purple-400'));
+      }
+
+      // Clear selections when switching tabs
+      clearCardSelections();
+      clearTableSelections();
+      renderTabs();
+      renderEverything();
+    }
+
+    // enable clicking ALL again (bug fix)
+    byId('tabAll').addEventListener('click', (e)=>{ e.preventDefault(); setActiveTab('ALL','ALL'); });
+
+    /*****************
+     * Cards + Table renderers
+     *****************/
+    function readinessBar(width){ return `
+      <div class="h-2 w-full bg-[var(--bg-tertiary)] rounded-full overflow-hidden">
+        <div class="h-full bg-green-500" style="width:${Math.min(100,Math.max(0,width))}%"></div>
+      </div>`; }
+
+    function statusBadge(status){
+      if(status==='help')  return '🚩 Needs Help';
+      if(status==='misalign') return '⚖️ Parent Misalign';
+      return '✅ On Track';
+    }
+
+    function renderCards(){
+      const grid = byId('cardGrid');
+      grid.innerHTML = '';
+      const data = getCurrentStudents();
+
+      for(const s of data){
+        const card = document.createElement('article');
+        card.className = 'student-card';
+        card.dataset.id = s.id;
+
+        // selected?
+        if(cardSelections.has(s.id)) card.classList.add('selected');
+
+        card.innerHTML = `
+          <button class="select-chip ${cardSelections.has(s.id)?'active':''} select-card" aria-label="Select">
+            <span class="material-icons">${cardSelections.has(s.id)?'check_circle':'check_circle_outline'}</span>
+          </button>
+
+          <header class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-4">
+              <img src="https://i.pravatar.cc/48?u=${encodeURIComponent(s.id)}" class="w-14 h-14 rounded-full object-cover" alt=""/>
+              <div>
+                <p class="font-semibold text-base">${s.name}</p>
+                <p class="text-sm text-[var(--text-secondary)]">Grade ${s.grade} • ${s.lastActiveHours}h ago</p>
+              </div>
+            </div>
+          </header>
+
+          <div class="mb-3"><span class="status-badge">${statusBadge(s.status)}</span></div>
+
+          <ul class="text-[14px] text-[#c4b9e6] space-y-1 mb-4">
+            <li><span class="material-icons-outlined align-middle mr-1">work</span><b class="text-gray-200">Career:</b> ${s.career}</li>
+            <li><span class="material-icons-outlined align-middle mr-1">public</span><b class="text-gray-200">Country:</b> ${s.country}</li>
+            <li><span class="material-icons-outlined align-middle mr-1">school</span><b class="text-gray-200">Course:</b> ${s.course}</li>
+          </ul>
+
+          <div class="mb-1">
+            <p class="text-sm text-[var(--text-secondary)] mb-1">Readiness: <span class="font-medium text-white">${s.readiness}%</span></p>
+            ${readinessBar(s.readiness)}
+          </div>
+
+          <div class="cta-row">
+            <button class="btn-primary">Message</button>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      }
+    }
+
+    function renderTable(){
+      const body = byId('studentsTableBody');
+      body.innerHTML = '';
+      const data = getCurrentStudents();
+
+      for(const s of data){
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-[var(--bg-tertiary)] hover:bg-[var(--bg-tertiary)]';
+        tr.dataset.id = s.id;
+
+        tr.innerHTML = `
+          <td class="px-4 py-2">
+            <input type="checkbox" class="row-select rounded border-[var(--card-border)] bg-transparent" ${tableSelections.has(s.id)?'checked':''}/>
+          </td>
+          <td class="px-4 py-2">${s.name}</td>
+          <td class="px-4 py-2">${s.grade}</td>
+          <td class="px-4 py-2">
+            <div class="flex items-center gap-2">
+              <div class="h-2 w-28 bg-[var(--bg-tertiary)] rounded-full overflow-hidden">
+                <div class="h-full bg-green-500" style="width:${s.readiness}%"></div>
+              </div>
+              <span class="text-sm">${s.readiness}%</span>
+            </div>
+          </td>
+          <td class="px-4 py-2">
+            <span class="px-2 py-1 rounded-full ${s.status==='track'?'bg-green-500/20 text-green-400':(s.status==='help'?'bg-red-500/20 text-red-300':'bg-yellow-500/20 text-yellow-300')} text-xs">
+              ${statusBadge(s.status)}
+            </span>
+          </td>
+          <td class="px-4 py-2">${s.career}</td>
+          <td class="px-4 py-2">${s.country}</td>
+          <td class="px-4 py-2">${s.course}</td>
+          <td class="px-4 py-2">${s.assignedTo || '—'}</td>
+          <td class="px-4 py-2"><button class="open-profile text-[var(--accent-purple)] font-medium hover:underline">Open Profile</button></td>
+          <td class="px-4 py-2">
+            <button class="row-delete p-1.5 rounded hover:bg-white/10" aria-label="Delete student"><span class="material-icons text-red-400">delete</span></button>
+          </td>
+        `;
+        body.appendChild(tr);
+      }
+    }
+
+    function renderEverything(){
+      renderContextHeading();
+      renderCards();
+      renderTable();
+      updateBulkBars();
+    }
+
+    /*****************
+     * Star toolbar button (NOT a filter): toggles star on selected list
+     *****************/
+    function updateStarToolbarIcon(){
+  const icon = byId('starToolbarIcon');
+  if(currentListKey==='ALL'){
+    icon.textContent = 'star_border';
+    byId('toggleStarForCurrent').title = 'Select a list to star';
+    return;
+  }
+  const listObj = lists.find(l=>l.key===currentListKey);
+  icon.textContent = listObj?.starred ? 'star' : 'star_border';
+  byId('toggleStarForCurrent').title = listObj?.starred ? 'Unstar this list' : 'Star this list';
+}
+
+    byId('toggleStarForCurrent').addEventListener('click', ()=>{
+      if(currentListKey==='ALL'){ alert('Select a specific list to star.'); return; }
+      const obj = lists.find(l=>l.key===currentListKey);
+      if(!obj) return;
+      obj.starred = !obj.starred;
+      renderTabs();  // reorders tabs with starred first
+    });
+
+    /*****************
+     * Toolbar dropdown
+     *****************/
+    const toolsMenu = byId('toolsMenu');
+    byId('openToolbarMenu').addEventListener('click',(e)=>{ 
+      e.stopPropagation();
+      toolsMenu.style.display = (toolsMenu.style.display==='block'?'none':'block');
+    });
+    document.addEventListener('click',(e)=>{ if(!e.target.closest('.toolbar-wrap')) toolsMenu.style.display='none'; });
+
+    /*****************
+     * Upload / Reupload / Delete list (demo)
+     * TODO: wire to backend
+     *****************/
+    const uploadModal=byId('uploadModal');
+    byId('openUploadModal').addEventListener('click',()=>uploadModal.classList.remove('hidden'));
+    byId('closeUploadModal').addEventListener('click',()=>uploadModal.classList.add('hidden'));
+    byId('cancelUpload').addEventListener('click',()=>uploadModal.classList.add('hidden'));
+    uploadModal.addEventListener('click',(e)=>{ if(e.target===uploadModal) uploadModal.classList.add('hidden'); });
+
+    function createDeletableTab(name,key){
+      lists.push({ key, label:name, starred:false, deletable:true });
+      // TODO: backend: create list & ingest CSV -> return new list id/name
+      DUMMY_STUDENTS[key] = [];  // placeholder
+      renderTabs();
+      setActiveTab(key,name);
+    }
+    byId('confirmUpload').addEventListener('click',()=>{
+      const name=byId('listNameInput').value.trim() || 'New List';
+      const key = name.replace(/\s+/g,'');
+      createDeletableTab(name,key);
+      uploadModal.classList.add('hidden');
+      byId('listNameInput').value='';
+      byId('csvInput').value='';
+      console.log(`✅ [DEMO] Uploaded list "${name}"`);
+    });
+
+    const reuploadModal = byId('reuploadModal');
+    byId('toolReupload').addEventListener('click',()=>{
+      if(currentListKey==='ALL'){ alert('Select a specific list first.'); return; }
+      reuploadModal.classList.remove('hidden');
+    });
+    byId('closeReupload').addEventListener('click',()=>reuploadModal.classList.add('hidden'));
+    byId('cancelReupload').addEventListener('click',()=>reuploadModal.classList.add('hidden'));
+    byId('confirmReupload').addEventListener('click',()=>{
+      // TODO: backend: diff CSV → populate #reuploadAdded / #reuploadRemoved, then apply
+      console.log(`♻️ [DEMO] Re-upload applied for list ${currentListName}`);
+      reuploadModal.classList.add('hidden');
+    });
+
+    // Confirm modal helpers
+    const confirmModal = byId('confirmModal');
+    let confirmCb=()=>{};
+    function openConfirm({title='Confirm',message='Are you sure?',onConfirm=()=>{}}){
+      byId('confirmTitle').textContent=title;
+      byId('confirmMessage').textContent=message;
+      confirmCb=onConfirm;
+      confirmModal.classList.remove('hidden');
+    }
+    function closeConfirm(){ confirmModal.classList.add('hidden'); confirmCb=()=>{}; }
+    byId('confirmCancel').addEventListener('click',closeConfirm);
+    confirmModal.addEventListener('click',(e)=>{ if(e.target.id==='confirmModal') closeConfirm(); });
+    byId('confirmOk').addEventListener('click',()=>{ try{ confirmCb(); } finally{ closeConfirm(); } });
+
+    // Delete list
+    byId('toolDeleteList').addEventListener('click',()=>{
+      if(currentListKey==='ALL'){ alert('This list cannot be deleted.'); return; }
+      const listObj = lists.find(l=>l.key===currentListKey);
+      if(!listObj || !listObj.deletable){ alert('This list cannot be deleted.'); return; }
+      openConfirm({
+        title:'Delete list',
+        message:`Delete “${listObj.label}”? This cannot be undone.`,
+        onConfirm:()=>{
+          lists = lists.filter(l=>l.key!==currentListKey);
+          delete DUMMY_STUDENTS[currentListKey];
+          setActiveTab('ALL','ALL');
+          renderTabs();
+        }
+      });
+    });
+
+    /*****************
+     * Add Student (quick icon)
+     * TODO: backend: create student in current list
+     *****************/
+    const addStudentModal = byId('addStudentModal');
+    byId('quickAddStudent').addEventListener('click', ()=>{
+      if(currentListKey==='ALL'){ alert('Select a specific list first.'); return; }
+      addStudentModal.classList.remove('hidden');
+    });
+    byId('closeAddStudent').addEventListener('click',()=>addStudentModal.classList.add('hidden'));
+    byId('cancelAddStudent').addEventListener('click',()=>addStudentModal.classList.add('hidden'));
+    byId('confirmAddStudent').addEventListener('click',()=>{
+      const name=byId('newStudentName').value.trim();
+      const phone=byId('newStudentPhone').value.trim();
+      if(!name){ alert('Please enter a name.'); return; }
+      const arr = DUMMY_STUDENTS[currentListKey] || (DUMMY_STUDENTS[currentListKey]=[]);
+      arr.push(mkStudent(currentListKey+'_'+(arr.length+1), name, currentListKey.startsWith('11')?11:12, 'track', 'Undeclared', '—', '—', 50));
+      console.log(`➕ [DEMO] Added student "${name}" (${phone}) to list ${currentListName}`);
+      addStudentModal.classList.add('hidden');
+      byId('newStudentName').value=''; byId('newStudentPhone').value='';
+      renderEverything();
+    });
+
+    /*****************
+     * Profile Drawer (demo)
+     *****************/
+    const backdrop=byId('backdrop'), profilePanel=byId('profilePanel');
+    function openPanel(){ backdrop.classList.remove('hidden'); profilePanel.classList.remove('translate-x-full'); }
+    function closePanel(){ backdrop.classList.add('hidden'); profilePanel.classList.add('translate-x-full'); }
+    document.addEventListener('click',(e)=>{
+      const openBtn=e.target.closest('.open-profile');
+      const row=e.target.closest('#tableView tbody tr');
+      const isDelete=e.target.closest('.row-delete');
+      const isCheckbox=e.target.closest('input[type="checkbox"]');
+      if(openBtn){ openPanel(); e.stopPropagation(); }
+      if(row && !isDelete && !isCheckbox && e.target.tagName!=='BUTTON' && !e.target.closest('button')){ openPanel(); }
+    });
+    byId('closePanel').addEventListener('click',closePanel);
+    byId('backdrop').addEventListener('click',closePanel);
+    byId('backButton').addEventListener('click',closePanel);
+
+    /*****************
+     * Card selection (circular tick button)
+     *****************/
+    function clearCardSelections(){ cardSelections.clear(); }
+    function updateBulkBarForCards(){
+      const barWrap = byId('bulkBar');
+      const inTable = !byId('tableView').classList.contains('hidden');
+      const anyCardSelected = cardSelections.size>0;
+      if(!inTable){ barWrap.classList.toggle('hidden', !anyCardSelected); }
+      setBulkButtonsEnabled(anyCardSelected || inTable);
+      byId('bulkCount').textContent = inTable ? tableSelections.size : cardSelections.size;
+    // decide assign vs change
+  updateAssignChangeState(Array.from(cardSelections));
+    }
+    document.addEventListener('click',(e)=>{
+      const btn = e.target.closest('.select-card');
+      if(!btn) return;
+      const card = e.target.closest('.student-card');
+      const id = card.dataset.id;
+      const isSelected = cardSelections.has(id);
+      if(isSelected){ cardSelections.delete(id); } else { cardSelections.add(id); }
+      card.classList.toggle('selected', !isSelected);
+      btn.classList.toggle('active', !isSelected);
+      btn.querySelector('.material-icons').textContent = !isSelected ? 'check_circle' : 'check_circle_outline';
+      updateBulkBarForCards();
+    });
+
+    /*****************
+     * Table selection + bulk
+     *****************/
+    const tableBody = byId('studentsTableBody');
+    const headerSelectAll = byId('selectAllRows');
+    const proxySelectAll = byId('selectAllRowsProxy');
+    const bulkAssign = byId('bulkAssign');
+    const bulkChange = byId('bulkChange');
+    const bulkDelete = byId('bulkDelete');
+
+    function setBulkButtonsEnabled(enabled){
+  [bulkAssign, bulkChange, bulkDelete].forEach(btn=>{
+    btn.disabled = !enabled;
+    btn.classList.toggle('btn-disabled', !enabled);
+  });
+}
+function updateAssignChangeState(ids){
+  if (!ids || !ids.length){
+    bulkAssign.disabled = true;
+    bulkChange.disabled = true;
+    return;
+  }
+  // if every selected student already has assignedTo -> enable Change, disable Assign
+  // if every selected student has no assignedTo -> enable Assign, disable Change
+  // mixed -> enable both
+  const picked = getAllStudents().filter(s => ids.includes(s.id));
+  const allAssigned = picked.every(s => !!s.assignedTo);
+  const noneAssigned = picked.every(s => !s.assignedTo);
+
+  if (allAssigned){
+    bulkAssign.disabled = true;
+    bulkChange.disabled = false;
+  } else if (noneAssigned){
+    bulkAssign.disabled = false;
+    bulkChange.disabled = true;
+  } else {
+    bulkAssign.disabled = false;
+    bulkChange.disabled = false;
+  }
+}
+
+    function clearTableSelections(){
+      tableSelections.clear();
+      if(headerSelectAll){ headerSelectAll.checked=false; headerSelectAll.indeterminate=false; }
+      if(proxySelectAll){ proxySelectAll.checked=false; }
+    }
+    function updateBulkBarTable(){
+      const count = tableSelections.size;
+      byId('bulkCount').textContent = count;
+      setBulkButtonsEnabled(count>0);
+      // header checkbox state
+      const total = qsa('.row-select', tableBody).length;
+      headerSelectAll.checked = (count>0 && count===total);
+      headerSelectAll.indeterminate = (count>0 && count<total);
+      proxySelectAll.checked = headerSelectAll.checked;
+    }
+
+    proxySelectAll.addEventListener('change',()=>{
+      const checked = proxySelectAll.checked;
+      headerSelectAll.checked = checked; headerSelectAll.indeterminate=false;
+      qsa('.row-select', tableBody).forEach(cb=>{ cb.checked = checked; const id=cb.closest('tr').dataset.id; if(checked) tableSelections.add(id); else tableSelections.delete(id); });
+      updateBulkBarTable();
+    });
+
+    headerSelectAll.addEventListener('change',()=>{
+      const checked = headerSelectAll.checked;
+      proxySelectAll.checked = checked;
+      qsa('.row-select', tableBody).forEach(cb=>{ cb.checked = checked; const id=cb.closest('tr').dataset.id; if(checked) tableSelections.add(id); else tableSelections.delete(id); });
+      updateBulkBarTable();
+    });
+
+    tableBody.addEventListener('change',(e)=>{
+      if(!e.target.classList.contains('row-select')) return;
+      const tr=e.target.closest('tr'); const id=tr.dataset.id;
+      if(e.target.checked) tableSelections.add(id); else tableSelections.delete(id);
+      updateBulkBarTable();
+    });
+
+    // Row delete
+    tableBody.addEventListener('click',(e)=>{
+      const delBtn=e.target.closest('.row-delete');
+      if(!delBtn) return;
+      const row=delBtn.closest('tr');
+      const id=row.dataset.id;
+      openConfirm({
+        title:'Delete student',
+        message:`Do you really want to delete this student?`,
+        onConfirm:()=>{
+          // TODO: backend delete
+          // remove from local dummy store
+          const s = getAllStudents().find(x=>x.id===id);
+          if(s){ const arr=DUMMY_STUDENTS[s.listKey]; const idx=arr.findIndex(x=>x.id===id); if(idx>-1) arr.splice(idx,1); }
+          row.remove(); tableSelections.delete(id); updateBulkBarTable(); renderCards();
+        }
+      });
+    });
+
+    // Bulk Delete
+    bulkDelete.addEventListener('click',()=>{
+      const cardViewHidden = byId('cardGrid').classList.contains('hidden');
+      if(cardViewHidden){
+        const ids = Array.from(tableSelections);
+        if(!ids.length) return;
+        openConfirm({
+          title:'Delete students',
+          message:`Delete ${ids.length} selected student(s)?`,
+          onConfirm:()=>{
+            // TODO: backend delete many
+            ids.forEach(id=>{
+              const s = getAllStudents().find(x=>x.id===id);
+              if(s){ const arr=DUMMY_STUDENTS[s.listKey]; const idx=arr.findIndex(x=>x.id===id); if(idx>-1) arr.splice(idx,1); }
+            });
+            tableSelections.clear();
+            renderEverything();
+          }
+        });
+      }else{
+        const ids = Array.from(cardSelections);
+        if(!ids.length) return;
+        openConfirm({
+          title:'Delete students',
+          message:`Delete ${ids.length} selected student(s)?`,
+          onConfirm:()=>{
+            // TODO: backend delete many
+            ids.forEach(id=>{
+              const s = getAllStudents().find(x=>x.id===id);
+              if(s){ const arr=DUMMY_STUDENTS[s.listKey]; const idx=arr.findIndex(x=>x.id===id); if(idx>-1) arr.splice(idx,1); }
+            });
+            cardSelections.clear();
+            renderEverything();
+          }
+        });
+      }
+    });
+
+    // Bulk Assign (opens counselor modal)
+    const assignModal = byId('assignModal');
+    function openAssignModal(){
+      const grid = byId('counselorGrid');
+      grid.innerHTML='';
+      for(const c of DUMMY_COUNSELORS){
+        const card = document.createElement('label');
+        card.className = 'flex items-center gap-3 p-3 rounded-lg border border-[var(--card-border)] bg-[var(--card-dark)] hover:bg-[var(--bg-tertiary)] cursor-pointer';
+        card.innerHTML = `
+          <input type="checkbox" value="${c.id}" class="c-select accent-purple-500">
+          <img src="${c.photo}" class="w-10 h-10 rounded-full object-cover" alt="">
+          <div class="flex-1">
+            <div class="font-semibold">${c.name}</div>
+            <div class="text-xs text-[var(--text-secondary)]">Grades: ${c.grades.join(', ')} • Lists: ${c.lists.join(', ')} • Load: ${c.load}</div>
+          </div>`;
+        grid.appendChild(card);
+      }
+      assignModal.classList.remove('hidden');
+    }
+    function closeAssignModal(){ assignModal.classList.add('hidden'); }
+    byId('closeAssign').addEventListener('click',closeAssignModal);
+    byId('cancelAssign').addEventListener('click',closeAssignModal);
+
+    byId('confirmAssign').addEventListener('click',()=>{
+      const selectedCounselors = qsa('.c-select:checked').map(cb=>cb.value);
+      if(!selectedCounselors.length){ alert('Select at least one counselor.'); return; }
+
+      // Determine selection source
+      const inTable = !byId('tableView').classList.contains('hidden');
+      const ids = inTable ? Array.from(tableSelections) : Array.from(cardSelections);
+
+      // TODO: backend: POST assignment {studentIds, counselorIds}
+      const counselorNames = DUMMY_COUNSELORS.filter(c=>selectedCounselors.includes(c.id)).map(c=>c.name).join(', ');
+
+      // Update dummy store
+      ids.forEach(id=>{
+        const s = getAllStudents().find(x=>x.id===id);
+        if(s){
+          const arr=DUMMY_STUDENTS[s.listKey];
+          const obj=arr.find(x=>x.id===id);
+          if(obj){ obj.assignedTo = counselorNames; }
+        }
+      });
+
+      closeAssignModal();
+      renderEverything();
+    });
+
+    bulkAssign.addEventListener('click', openAssignModal);
+    byId('bulkChange').addEventListener('click', openAssignModal);
+
+    /*****************
+     * View toggle & filtering
+     *****************/
+    qsa('.toggle-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        qsa('.toggle-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const v=btn.dataset.view;
+        const card = byId('cardGrid');
+        const table = byId('tableView');
+
+        const goingToTable = (v==='table');
+        card.classList.toggle('hidden', goingToTable);
+        table.classList.toggle('hidden', !goingToTable);
+
+        // Bulk bar visibility rules
+        if(goingToTable){
+          byId('bulkBar').classList.remove('hidden');  // visible (disabled until selection)
+          byId('bulkCount').textContent = tableSelections.size;
+          setBulkButtonsEnabled(tableSelections.size>0);
+        }else{
+          // leaving table clears table selections & header checkbox state
+          clearTableSelections();
+          updateBulkBarForCards();
+          byId('bulkBar').classList.toggle('hidden', cardSelections.size===0);
+        }
+      });
+    });
+
+    // Filter chips
+    qsa('.filter-chip').forEach(chip=>{
+      chip.addEventListener('click',()=>{
+        qsa('.filter-chip').forEach(c=>c.classList.remove('ring-2','ring-purple-400'));
+        if(currentFilterChip === chip.dataset.filter){ currentFilterChip=null; }
+        else { currentFilterChip = chip.dataset.filter; chip.classList.add('ring-2','ring-purple-400'); }
+        renderEverything();
+      });
+    });
+
+    // Grade pills (only on ALL)
+    qsa('.grade-pill').forEach(p=>{
+      p.addEventListener('click',()=>{
+        qsa('.grade-pill').forEach(x=>x.classList.remove('ring-2','ring-purple-400'));
+        if(currentGradeFilter === p.dataset.grade){ currentGradeFilter=null; }
+        else { currentGradeFilter = p.dataset.grade; p.classList.add('ring-2','ring-purple-400'); }
+        renderEverything();
+      });
+    });
+
+    // Search
+    byId('searchInput').addEventListener('input', ()=> renderEverything());
+    byId('sortSelect').addEventListener('change', ()=> renderEverything());
+
+    /*****************
+     * Init
+     *****************/
+    function init(){
+      renderTabs();
+      setActiveTab('ALL','ALL');          // ensures grade pills and heading
+      updateStarToolbarIcon();
+    }
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kandor Dashboard</title>
+
+  <!-- Tailwind CSS (Forms + Container Queries) -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet"/>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Theme + Widget Styles -->
+  <style type="text/tailwindcss">
+    :root{
+      --bg-primary:#1A1625;
+      --bg-secondary:#2A2438;
+      --bg-tertiary:#3E3852;
+      --text-primary:#F9FAFB;
+      --text-secondary:#D1D5DB;
+      --accent-purple:#9F7AEA;
+      --accent-purple-light:#B89AF6;
+      --card-dark:#221E30;
+      --card-border:#3A334E;
+      --kandor-green:#10B981;
+      --ok:#10B981; --warn:#F59E0B; --bad:#EF4444;
+      --wl-inner-bg:#201b2c;
+      --gradient-start:#A020F0;
+      --gradient-end:#F49030;
+    }
+    html{scroll-behavior:smooth;}
+    body{font-family:'Inter',sans-serif;background:var(--bg-primary);color:var(--text-primary);}
+
+    /* Sidebar */
+    .sidebar{width:256px;background:var(--bg-secondary);}
+    .nav-item{ @apply flex items-center p-3 rounded-lg text-white transition-colors duration-200; }
+    .nav-item:hover{ @apply bg-[var(--bg-tertiary)]; }
+    .nav-active{ @apply bg-[var(--accent-purple)]; }
+
+    /* KPI cards */
+    .kpi-card{ @apply bg-[var(--bg-secondary)] rounded-lg p-3 flex items-center gap-4 max-h-[116px] flex-shrink-0 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/15; }
+    .kpi-scroll-container{ scroll-snap-type:x mandatory; }
+    .kpi-scroll-container>*{ scroll-snap-align:start; }
+    .ai-pulse-ring{ animation:pulse-ring 12s infinite; }
+    .ai-shimmer{ position:relative; overflow:hidden; }
+    .ai-shimmer::after{ content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%; background:linear-gradient(to right,transparent 0%,rgba(255,255,255,.1) 50%,transparent 100%); transform:rotate(30deg); animation:shimmer 4s infinite linear; }
+    @keyframes pulse-ring{0%{box-shadow:0 0 0 0 rgba(160,32,240,.4);}70%{box-shadow:0 0 0 10px rgba(160,32,240,0);}100%{box-shadow:0 0 0 0 rgba(160,32,240,0);}}
+    @keyframes shimmer{0%{transform:translateX(-100%) rotate(30deg);}100%{transform:translateX(100%) rotate(30deg);}}
+
+    /* Shells */
+    .section-card{ @apply rounded-xl border border-[var(--card-border)] bg-[var(--card-dark)] shadow; }
+
+    /* Tabs (ALL + lists) */
+    .tab-all{ @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg font-bold; color:var(--text-secondary); }
+    .tab-all .dot{ width:8px;height:8px;border-radius:9999px;background:var(--accent-purple); }
+    .tab-all-active{ color:white; background:var(--accent-purple); }
+    .tab-link{ @apply inline-flex items-center gap-2 pb-3 mb-[-2px]; color:#E3DDF8; border-bottom:2px solid transparent; }
+    .tab-link:hover{ @apply text-white; }
+    .tab-link-active{ @apply font-bold text-white; border-bottom-color:var(--accent-purple); }
+    .v-sep{ @apply h-6 w-px bg-[var(--card-border)] mx-3; }
+
+    /* WL internals */
+    .wl-inner{ @apply rounded-3xl border-2 border-[var(--card-border)] p-4 md:p-5 shadow-lg; background: var(--wl-inner-bg); }
+    .wl-row{ @apply grid md:grid-cols-2 gap-4; }
+    .wl-legend{ @apply text-xs text-[var(--text-secondary)] grid grid-cols-2 gap-2 mt-2; }
+    .balance-score{ @apply text-sm md:text-base font-extrabold px-3 py-1 rounded-lg inline-flex items-center gap-2; }
+    .score-ok{ background: rgba(16,185,129,.15); color: var(--ok); }
+    .score-warn{ background: rgba(245,158,11,.15); color: var(--warn); }
+    .score-bad{ background: rgba(239,68,68,.15); color: var(--bad); }
+    .score-info{ @apply w-5 h-5 grid place-items-center rounded-full text-[11px] font-black; background: currentColor; color:#0b0b0b; }
+
+    .bar{ @apply h-2 w-full rounded-full bg-[var(--bg-tertiary)] overflow-hidden; }
+    .bar-fill{ @apply h-full rounded-full transition-[width] duration-500 ease-out; }
+    .wl-ideal{ @apply p-3 rounded-lg border-2 border-dotted bg-[var(--bg-secondary)]; }
+
+    /* Donut logo ring */
+    .wl-logo{ --ring-thickness: 9px; width: 48px; height: 48px; border-radius: 9999px; position: relative; filter: drop-shadow(0 6px 16px rgba(0,0,0,.25)); }
+    .wl-logo::before{ content:''; position:absolute; inset:0; border-radius:inherit; background: conic-gradient(var(--wl-colors, #9F7AEA,#60A5FA,#34D399,#F59E0B)); animation: spin 18s linear infinite; }
+    .wl-logo::after{ content:''; position:absolute; inset: var(--ring-thickness); border-radius:inherit; background: var(--wl-inner-bg); }
+    @keyframes spin { to { transform: rotate(360deg) } }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar{ width:6px;height:6px; }
+    ::-webkit-scrollbar-track{ background:var(--bg-tertiary); }
+    ::-webkit-scrollbar-thumb{ background:var(--accent-purple); border-radius:3px; }
+    ::-webkit-scrollbar-thumb:hover{ background:var(--accent-purple-light); }
+
+    /* Student quick view extras */
+    .sq-star{ @apply ml-auto text-yellow-400; }
+    .sq-star button{ @apply rounded-full p-1 hover:bg-white/10; }
+    .sq-li-active{ @apply bg-[var(--bg-tertiary)] border-l-4 border-[var(--accent-purple)]; }
+  </style>
+</head>
+
+<body class="flex h-screen overflow-hidden">
+  <!-- SIDEBAR -->
+  <aside class="sidebar flex flex-col h-full p-4 space-y-4 shadow-2xl z-20">
+    <div class="text-2xl font-bold text-white mb-4">kandor</div>
+    <nav class="flex flex-col space-y-2">
+      <a href="index.html" class="nav-item nav-active">
+        <span class="material-icons text-2xl">dashboard</span>
+        <span class="ml-4 font-medium whitespace-nowrap">Dashboard</span>
+      </a>
+      <a href="student.html" class="nav-item">
+        <span class="material-icons text-2xl">people</span>
+        <span class="ml-4 font-medium whitespace-nowrap">Students</span>
+      </a>
+      <a href="Counsellors.html" class="nav-item">
+        <span class="material-icons text-2xl">groups</span>
+        <span class="ml-4 font-medium whitespace-nowrap">Counselors</span>
+      </a>
+      <a href="settings.html" class="nav-item">
+        <span class="material-icons text-2xl">settings</span>
+        <span class="ml-4 font-medium whitespace-nowrap">Settings</span>
+      </a>
+    </nav>
+    <div class="flex-grow"></div>
+    <div class="p-4 bg-orange-500/10 border border-orange-500/30 rounded-lg text-center">
+      <h4 class="font-bold text-orange-400">Future Chatbot Module</h4>
+      <p class="text-sm text-orange-300 mt-1">AI-powered collaboration coming soon!</p>
+    </div>
+    <a href="#" class="nav-item">
+      <span class="material-icons text-2xl">logout</span>
+      <span class="ml-4 font-medium whitespace-nowrap">Logout</span>
+    </a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-[var(--bg-secondary)] border-b border-[var(--card-border)] p-4 flex justify-between items-center sticky top-0 z-10">
+      <h2 class="text-2xl font-semibold">Dashboard</h2>
+      <div class="flex items-center space-x-4">
+        <div class="flex items-center space-x-2 bg-[var(--bg-tertiary)] p-2 rounded-lg">
+          <button class="px-3 py-1 text-sm rounded-md bg-[var(--bg-secondary)] text-[var(--text-primary)] shadow">EN</button>
+          <button class="px-3 py-1 text-sm rounded-md text-[var(--text-secondary)]">AR</button>
+        </div>
+        <button class="p-2 rounded-full hover:bg-[var(--bg-tertiary)]">
+          <span class="material-icons-outlined text-[var(--text-primary)]">notifications</span>
+        </button>
+        <div class="flex items-center">
+          <img class="w-10 h-10 rounded-full object-cover" src="https://i.pravatar.cc/80?u=manager-angel" alt="Manager"/>
+          <div class="ml-2">
+            <p class="text-sm font-semibold">Angel Noah</p>
+            <p class="text-xs text-[var(--text-secondary)]">Manager</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto">
+      <div class="max-w-6xl mx-auto pb-28">
+        <!-- Spacer -->
+        <div class="h-4"></div>
+
+        <!-- KPI row -->
+        <section id="kpi-section" class="relative kpi-scroll-wrapper">
+          <button id="scroll-left" class="absolute left-0 top-1/2 -translate-y-1/2 bg-[var(--bg-secondary)]/50 p-2 rounded-full z-10">
+            <span class="material-icons text-gray-400">chevron_left</span>
+          </button>
+          <div id="kpi-container" class="flex gap-4 overflow-x-auto pb-4 px-4 kpi-scroll-container">
+            <div class="kpi-card w-52"><div class="bg-red-500/20 text-red-400 p-2 rounded-full">🚩</div><div><p class="text-sm text-gray-400">Students flagged</p><h3 class="font-semibold text-2xl">3</h3></div></div>
+            <div class="kpi-card w-52"><div class="bg-yellow-500/20 text-yellow-400 p-2 rounded-full">📄</div><div><p class="text-sm text-gray-400">Pending SOPs</p><h3 class="font-semibold text-2xl">5</h3></div></div>
+            <div class="kpi-card w-52"><div class="bg-green-500/20 text-green-400 p-2 rounded-full">🌱</div><div><p class="text-sm text-gray-400">New Journeys</p><h3 class="font-semibold text-2xl">2</h3></div></div>
+            <div class="kpi-card w-52"><div class="bg-blue-500/20 text-blue-400 p-2 rounded-full">🏳️‍🌈</div><div><p class="text-sm text-gray-400">Most Chosen</p><h3 class="font-semibold text-2xl">Canada</h3></div></div>
+            <div class="kpi-card w-52"><div class="bg-indigo-500/20 text-indigo-400 p-2 rounded-full">📊</div><div><p class="text-sm text-gray-400">Avg Readiness</p><h3 class="font-semibold text-2xl">68%</h3></div></div>
+            <div class="kpi-card w-52"><div class="bg-cyan-500/20 text-cyan-400 p-2 rounded-full">📆</div><div><p class="text-sm text-gray-400">Upcoming</p><h3 class="font-semibold text-2xl">4</h3></div></div>
+            <div class="kpi-card w-52 bg-gradient-to-r from-[var(--gradient-start)] to-[var(--gradient-end)] ai-pulse-ring ai-shimmer">
+              <div class="bg-white/20 p-2 rounded-full"><span class="material-icons text-xl">auto_awesome</span></div>
+              <div><p class="text-sm text-purple-200">AI Suggestion</p><h3 class="font-semibold text-lg">Check Alerts</h3></div>
+            </div>
+          </div>
+          <button id="scroll-right" class="absolute right-0 top-1/2 -translate-y-1/2 bg-[var(--bg-secondary)]/50 p-2 rounded-full z-10">
+            <span class="material-icons text-gray-400">chevron_right</span>
+          </button>
+        </section>
+
+        <!-- Workload Manager (with List/Class selector) -->
+        <section id="dash-wl" class="px-4 pt-6">
+          <div class="section-card p-4">
+            <nav class="border-b border-[var(--bg-tertiary)] pt-2 pb-3 mb-3">
+              <div class="flex items-center flex-wrap gap-3">
+                <a href="#" id="tabAll" class="tab-all"><span class="dot"></span><span>ALL</span></a>
+                <div class="v-sep"></div>
+                <span class="inline-flex items-center gap-2 text-[#E3DDF8]"><span class="material-icons text-base">format_list_bulleted</span><span>Lists:</span></span>
+                <div id="listTabs" class="flex items-center gap-4 flex-wrap"></div>
+                <div class="ml-auto">
+                  <label class="text-xs text-[var(--text-secondary)] mr-2">Jump to</label>
+                  <select id="listSelect" class="rounded-md bg-[var(--bg-tertiary)] border-0 text-sm"></select>
+                </div>
+              </div>
+            </nav>
+
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <div id="wlLogo" class="wl-logo"></div>
+                <h4 class="text-lg font-semibold" id="wlTitle">Workload Balance</h4>
+                <span id="wlHeaderScore" class="balance-score">—</span>
+              </div>
+              <button id="wlCollapseToggle" class="w-9 h-9 grid place-items-center rounded-full hover:bg-white/10" title="Collapse/Expand">
+                <span class="material-icons">expand_less</span>
+              </button>
+            </div>
+
+            <div id="wlBody" class="wl-inner">
+              <div class="wl-row">
+                <div class="p-3 border border-[var(--card-border)] rounded-lg bg-[var(--bg-secondary)]">
+                  <div class="relative">
+                    <div class="w-full max-w-[20rem] mx-auto">
+                      <canvas id="wlPie"></canvas>
+                    </div>
+                    <div id="pieLegend" class="wl-legend mt-3"></div>
+                  </div>
+                </div>
+                <div>
+                  <div id="wlBars" class="space-y-3"></div>
+                  <div class="text-[10px] text-[var(--text-secondary)] mt-3 text-right">
+                    <b>Legend:</b> <span style="color:var(--ok)">■</span> ±10% · <span style="color:var(--warn)">■</span> 10–25% · <span style="color:var(--bad)">■</span> &gt;25% from ideal
+                  </div>
+                </div>
+              </div>
+
+              <!-- CTA to detailed view -->
+              <div class="mt-5 flex items-center justify-end">
+                <a id="goDetailed" href="counselors.html#workloadSection"
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-light)] text-white text-sm font-semibold disabled:opacity-50 disabled:pointer-events-none">
+                  <span>Go to detailed view</span>
+                  <span class="material-icons text-base">arrow_forward</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Student quick view (old dashboard view inside a card, with Favorites) -->
+        <section id="student-quick" class="px-4 pt-6">
+          <div class="section-card p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-semibold">Student quick view</h3>
+              <button id="sqToggle" class="w-9 h-9 grid place-items-center rounded-full hover:bg-white/10" title="Collapse/Expand">
+                <span class="material-icons">expand_less</span>
+              </button>
+            </div>
+
+            <div id="sqBody" class="rounded-xl border border-[var(--card-border)] overflow-hidden">
+              <!-- Two-column window -->
+              <div class="grid grid-cols-[320px_1fr] h-[720px]">
+                <!-- Left: student list -->
+                <div class="bg-[var(--bg-secondary)] flex flex-col border-r border-[var(--card-border)]">
+                  <div class="p-4 border-b border-[var(--card-border)]">
+                    <h2 class="text-lg font-semibold">Students</h2>
+                    <div class="mt-2 flex items-center gap-2 bg-[var(--bg-primary)] rounded-md px-3 py-2">
+                      <span class="material-icons-outlined text-[var(--text-secondary)] text-[20px]">search</span>
+                      <input id="sqSearch" class="w-full bg-transparent border-0 text-sm focus:ring-0" placeholder="Search students..." type="text"/>
+                    </div>
+                    <div class="text-[10px] text-[var(--text-secondary)] mt-2 flex items-center gap-1">
+                      <span class="material-icons text-xs text-yellow-400">star</span> Tap the star to favorite — favorites pin to top
+                    </div>
+                  </div>
+                  <ul id="sqList" class="overflow-y-auto flex-1 divide-y divide-[var(--card-border)]">
+                    <!-- Ahmed -->
+                    <li class="flex items-center gap-3 p-3 cursor-pointer sq-li-active"
+                        data-id="s_ahmed" data-name="Ahmed Khan" data-grade="12"
+                        data-status="ontrack" data-readiness="85"
+                        data-avatar="https://lh3.googleusercontent.com/aida-public/AB6AXuASJjC0LCePLMroPW5PEJ8OCx8Ha6kkxxgs71j4g3GmEXuD_cTQKTk35UBPzrcj2fDaRkE9Z2CwH2KEdw9jf3pUonaQOymyX6GfSt9MA6_-JEoCxXZh3nAkYVrfXYjzRlqGmCBScSEnSC_eM67UQRSRnT1jyA6bAEziaV6ArNgXpJ4MR5m3eSEDBVTlvKmXn98Z5hXb0LWpEh-PKrkkOy0BRsdBaae7RHSOSAEIvxDhnUFD9h3yCrh53hd9mTDCJLdLdNOxVyBPsZk">
+                      <img alt="Ahmed Khan" class="w-10 h-10 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuASJjC0LCePLMroPW5PEJ8OCx8Ha6kkxxgs71j4g3GmEXuD_cTQKTk35UBPzrcj2fDaRkE9Z2CwH2KEdw9jf3pUonaQOymyX6GfSt9MA6_-JEoCxXZh3nAkYVrfXYjzRlqGmCBScSEnSC_eM67UQRSRnT1jyA6bAEziaV6ArNgXpJ4MR5m3eSEDBVTlvKmXn98Z5hXb0LWpEh-PKrkkOy0BRsdBaae7RHSOSAEIvxDhnUFD9h3yCrh53hd9mTDCJLdLdNOxVyBPsZk"/>
+                      <div class="min-w-0">
+                        <p class="font-medium truncate">Ahmed Khan</p>
+                        <p class="text-xs text-gray-400">Grade 12</p>
+                      </div>
+                      <div class="ml-auto text-right">
+                        <span class="text-sm font-semibold text-green-400">85%</span>
+                        <span class="text-xs text-green-400 block">On Track</span>
+                      </div>
+                      <div class="sq-star">
+                        <button class="fav-btn material-icons text-yellow-400" title="Favorite">star_border</button>
+                      </div>
+                    </li>
+                    <!-- Fatima -->
+                    <li class="flex items-center gap-3 p-3 cursor-pointer"
+                        data-id="s_fatima" data-name="Fatima Al-Jamil" data-grade="11"
+                        data-status="needhelp" data-readiness="45"
+                        data-avatar="https://lh3.googleusercontent.com/aida-public/AB6AXuDmGzcsdaA_sHvZY78g2dzJtJJU0ESgSG_9ll0nfLjIiaeuik5-Fg-9OhmPFRj0mGPCE86lpkPmv75b8e4QZ2CXjcw5YFU0T1IvX6g2S2hD4mDEJa7tIB4uzJfNB9_1yKLGsAdRE6VqpnTIqNiJx-yYTWpSxr41xRcsE3VctgpOEEcS_5ae57QrC97m9NqaUD-AkqZSZD29JY2uWT3bXW6nEnp4ydxFIyHq22fgJkPWXC498PDvuleInMa7zdwUbse4nZEYGiPLz-A">
+                      <img alt="Fatima Al-Jamil" class="w-10 h-10 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDmGzcsdaA_sHvZY78g2dzJtJJU0ESgSG_9ll0nfLjIiaeuik5-Fg-9OhmPFRj0mGPCE86lpkPmv75b8e4QZ2CXjcw5YFU0T1IvX6g2S2hD4mDEJa7tIB4uzJfNB9_1yKLGsAdRE6VqpnTIqNiJx-yYTWpSxr41xRcsE3VctgpOEEcS_5ae57QrC97m9NqaUD-AkqZSZD29JY2uWT3bXW6nEnp4ydxFIyHq22fgJkPWXC498PDvuleInMa7zdwUbse4nZEYGiPLz-A"/>
+                      <div class="min-w-0">
+                        <p class="font-medium truncate">Fatima Al-Jamil</p>
+                        <p class="text-xs text-gray-400">Grade 11</p>
+                      </div>
+                      <div class="ml-auto text-right">
+                        <span class="text-sm font-semibold text-yellow-400">45%</span>
+                        <span class="text-xs text-yellow-400 block">Needs Help</span>
+                      </div>
+                      <div class="sq-star">
+                        <button class="fav-btn material-icons text-yellow-400" title="Favorite">star_border</button>
+                      </div>
+                    </li>
+                    <!-- Yusuf -->
+                    <li class="flex items-center gap-3 p-3 cursor-pointer"
+                        data-id="s_yusuf" data-name="Yusuf Ibrahim" data-grade="12"
+                        data-status="atrisk" data-readiness="20"
+                        data-avatar="https://lh3.googleusercontent.com/aida-public/AB6AXuCGmdPwdIJMTFPMDc1V8y0KM-QfECLShpmyUbmr9PPWCmX82zvRvmJ1PbawuYobiYSlc8YnMSkOJ9lI-EZBItdPnNhbohrHhPjQ2TVHwDmtcRDToHN93oGc5oF85FjFgyHacweMIK8OatWC-AYQKj7V1C56mO6Imj4y-yPYFIR0XOhX9qX-z3WLcElESzByMY7jF3bSMziyTjyhQWhKcBgv1F8pmTWW9LkExRg7wQiLpSsfmiAs2GgJmMzZHUifUizfg_NAJQa2K5E">
+                      <img alt="Yusuf Ibrahim" class="w-10 h-10 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCGmdPwdIJMTFPMDc1V8y0KM-QfECLShpmyUbmr9PPWCmX82zvRvmJ1PbawuYobiYSlc8YnMSkOJ9lI-EZBItdPnNhbohrHhPjQ2TVHwDmtcRDToHN93oGc5oF85FjFgyHacweMIK8OatWC-AYQKj7V1C56mO6Imj4y-yPYFIR0XOhX9qX-z3WLcElESzByMY7jF3bSMziyTjyhQWhKcBgv1F8pmTWW9LkExRg7wQiLpSsfmiAs2GgJmMzZHUifUizfg_NAJQa2K5E"/>
+                      <div class="min-w-0">
+                        <p class="font-medium truncate">Yusuf Ibrahim</p>
+                        <p class="text-xs text-gray-400">Grade 12</p>
+                      </div>
+                      <div class="ml-auto text-right">
+                        <span class="text-sm font-semibold text-red-400">20%</span>
+                        <span class="text-xs text-red-400 block">At Risk</span>
+                      </div>
+                      <div class="sq-star">
+                        <button class="fav-btn material-icons text-yellow-400" title="Favorite">star_border</button>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+
+                <!-- Right: detail panel (from your old view) -->
+                <div class="bg-[radial-gradient(ellipse_40%_40%_at_top_left,#29243B,#1A1625)]">
+                  <div class="sticky top-0 z-10 bg-[#1A1625]/70 backdrop-blur-md border-b border-[var(--card-border)] px-6 py-3">
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-4">
+                        <button class="text-gray-400 hover:text-white"><span class="material-icons">arrow_back</span></button>
+                        <img id="sqDetailAvatar" class="w-12 h-12 rounded-full object-cover"
+                             src="https://lh3.googleusercontent.com/aida-public/AB6AXuASJjC0LCePLMroPW5PEJ8OCx8Ha6kkxxgs71j4g3GmEXuD_cTQKTk35UBPzrcj2fDaRkE9Z2CwH2KEdw9jf3pUonaQOymyX6GfSt9MA6_-JEoCxXZh3nAkYVrfXYjzRlqGmCBScSEnSC_eM67UQRSRnT1jyA6bAEziaV6ArNgXpJ4MR5m3eSEDBVTlvKmXn98Z5hXb0LWpEh-PKrkkOy0BRsdBaae7RHSOSAEIvxDhnUFD9h3yCrh53hd9mTDCJLdLdNOxVyBPsZk" alt=""/>
+                        <div>
+                          <h1 id="sqDetailTitle" class="text-xl font-bold">Ahmed Khan's Dashboard</h1>
+                          <div class="flex items-center gap-2 mt-1">
+                            <span id="sqDetailGrade" class="bg-[var(--bg-tertiary)] text-xs font-medium px-2 py-0.5 rounded">Grade 12</span>
+                            <span id="sqDetailStatus" class="bg-green-500/20 text-green-300 text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1">
+                              <span class="h-2 w-2 bg-green-400 rounded-full"></span> On Track
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <a class="bg-[var(--bg-tertiary)] hover:bg-[var(--bg-tertiary)]/80 text-white font-medium py-2 px-3 rounded-lg flex items-center gap-2 text-sm transition whitespace-nowrap" href="#session-notes-section">
+                          <span class="material-icons text-base">add</span> Add Notes
+                        </a>
+                        <button class="bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-light)] text-white font-bold py-2 px-3 rounded-lg flex items-center gap-2 text-sm transition">
+                          <span class="material-icons text-base">chat_bubble</span> Message
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="p-6 space-y-6 overflow-y-auto h-[calc(720px-64px)]">
+                    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      <div class="lg:col-span-1 flex flex-col gap-4">
+                        <div class="bg-[var(--card-dark)] border border-[var(--card-border)] rounded-lg p-4 flex flex-col items-center justify-center text-center w-full h-[96px]">
+                          <span class="material-icons text-3xl text-purple-400">work_outline</span>
+                          <p class="text-xs text-gray-400 mt-1">Top Career</p>
+                          <h3 class="font-semibold text-lg leading-tight">Comp. Sci</h3>
+                        </div>
+                        <div class="bg-[var(--card-dark)] border border-[var(--card-border)] rounded-lg p-4 flex flex-col items-center justify-center text-center w-full h-[96px]">
+                          <span class="material-icons text-3xl text-green-400">public</span>
+                          <p class="text-xs text-gray-400 mt-1">Top Country</p>
+                          <h3 class="font-semibold text-lg leading-tight">Canada</h3>
+                        </div>
+                        <div class="bg-[var(--card-dark)] border border-[var(--card-border)] rounded-lg p-4 flex flex-col items-center justify-center text-center w-full h-[96px]">
+                          <span class="material-icons text-3xl text-yellow-400">school</span>
+                          <p class="text-xs text-gray-400 mt-1">Top Course</p>
+                          <h3 class="font-semibold text-lg leading-tight">B.Sc. Hon.</h3>
+                        </div>
+                      </div>
+
+                      <div class="lg:col-span-2 flex flex-col items-center justify-center bg-[var(--card-dark)] border border-[var(--card-border)] rounded-xl p-6">
+                        <div class="relative w-48 h-48">
+                          <svg class="w-full h-full" viewBox="0 0 100 100">
+                            <circle class="text-gray-700" cx="50" cy="50" fill="transparent" r="45" stroke="currentColor" stroke-dasharray="282.7" stroke-dashoffset="0" stroke-width="8"></circle>
+                            <circle id="sqGaugeArc" class="text-[var(--kandor-green)]" cx="50" cy="50" fill="transparent" r="45" stroke="currentColor" stroke-dasharray="282.7" stroke-dashoffset="calc(282.7 - (282.7 * 85) / 100)" stroke-linecap="round" stroke-width="8" style="transform: rotate(-90deg); transform-origin: 50% 50%;"></circle>
+                          </svg>
+                          <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="sqGaugeValue" class="text-3xl font-bold text-[var(--kandor-green)]">85%</span>
+                            <span class="text-sm text-gray-400">Readiness</span>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div class="bg-[var(--card-dark)] border border-[var(--card-border)] rounded-xl p-6 space-y-4">
+                        <div>
+                          <h4 class="text-sm font-medium text-gray-300 mb-2">IELTS Performance</h4>
+                          <div class="bg-[var(--bg-tertiary)] rounded-full h-2">
+                            <div class="bg-[var(--kandor-green)] h-2 rounded-full" style="width: 90%;"></div>
+                          </div>
+                          <p class="text-xs text-gray-400 mt-1">Overall Band: 7.5 (Target: 7.0)</p>
+                        </div>
+                        <div>
+                          <h4 class="text-sm font-medium text-gray-300 mb-2">SOP Progress</h4>
+                          <div class="bg-[var(--bg-tertiary)] rounded-full h-2">
+                            <div class="bg-purple-500 h-2 rounded-full" style="width: 60%;"></div>
+                          </div>
+                          <p class="text-xs text-gray-400 mt-1">Draft 2 Submitted</p>
+                        </div>
+                      </div>
+
+                      <div class="bg-[var(--card-dark)] border border-[var(--card-border)] rounded-xl p-6">
+                        <h4 class="font-semibold text-gray-300 mb-1">AI Summary</h4>
+                        <p class="text-sm text-gray-400">Ahmed is on track for his top university choices, with strong academic scores and a compelling SOP draft. He should focus on finalizing his university list.</p>
+                      </div>
+                    </section>
+
+                    <section>
+                      <h2 class="text-lg font-semibold mb-4">Journey Explorer</h2>
+                      <div class="lg:flex gap-6">
+                        <div class="lg:w-1/3 mb-4 lg:mb-0">
+                          <div class="space-y-2 max-h-96 overflow-y-auto pr-2">
+                            <button class="w-full text-left p-3 rounded-lg bg-purple-500/20 border border-purple-500">
+                              <h4 class="font-semibold">Computer Science in Canada</h4>
+                              <p class="text-xs text-gray-400">Active since Nov 2023</p>
+                              <div class="bg-[var(--bg-tertiary)] rounded-full mt-2 h-1.5">
+                                <div class="bg-purple-500 h-1.5 rounded-full" style="width: 75%;"></div>
+                              </div>
+                            </button>
+                            <button class="w-full text-left p-3 rounded-lg bg-[var(--card-dark)] border border-[var(--card-border)] hover:bg-[var(--bg-tertiary)]/50">
+                              <h4 class="font-semibold">Business Analytics in UK</h4>
+                              <p class="text-xs text-gray-400">Explored Oct 2023</p>
+                              <div class="bg-[var(--bg-tertiary)] rounded-full mt-2 h-1.5">
+                                <div class="bg-yellow-500 h-1.5 rounded-full" style="width: 25%;"></div>
+                              </div>
+                            </button>
+                            <button class="w-full text-left p-3 rounded-lg bg-[var(--card-dark)] border border-[var(--card-border)] hover:bg-[var(--bg-tertiary)]/50 opacity-60">
+                              <h4 class="font-semibold">AI &amp; Machine Learning in USA</h4>
+                              <p class="text-xs text-gray-400">Archived Sep 2023</p>
+                              <div class="bg-[var(--bg-tertiary)] rounded-full mt-2 h-1.5">
+                                <div class="bg-gray-500 h-1.5 rounded-full" style="width: 100%;"></div>
+                              </div>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div class="lg:w-2/3 bg-[var(--card-dark)] border border-[var(--card-border)] rounded-xl p-6">
+                          <div class="flex justify-between items-start mb-6">
+                            <div class="flex items-center flex-col gap-1 text-center w-1/5">
+                              <div class="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center"><span class="material-icons text-lg">done</span></div>
+                              <p class="text-xs font-medium">Career</p>
+                            </div>
+                            <div class="flex-1 h-0.5 bg-green-500 mt-5"></div>
+                            <div class="flex items-center flex-col gap-1 text-center w-1/5">
+                              <div class="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center"><span class="material-icons text-lg">done</span></div>
+                              <p class="text-xs font-medium">Country</p>
+                            </div>
+                            <div class="flex-1 h-0.5 bg-green-500 mt-5"></div>
+                            <div class="flex items-center flex-col gap-1 text-center w-1/5">
+                              <div class="w-10 h-10 rounded-full bg-purple-500 ring-2 ring-purple-400 flex items-center justify-center font-bold">3</div>
+                              <p class="text-xs font-medium text-purple-400">Course</p>
+                            </div>
+                            <div class="flex-1 h-0.5 bg-gray-700 mt-5"></div>
+                            <div class="flex items-center flex-col gap-1 text-center w-1/5 opacity-50">
+                              <div class="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center font-bold">4</div>
+                              <p class="text-xs font-medium">College</p>
+                            </div>
+                            <div class="flex-1 h-0.5 bg-gray-700 mt-5"></div>
+                            <div class="flex items-center flex-col gap-1 text-center w-1/5 opacity-50">
+                              <div class="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center font-bold">5</div>
+                              <p class="text-xs font-medium">Applications</p>
+                            </div>
+                          </div>
+                          <div class="mt-6">
+                            <h4 class="font-semibold text-gray-300 mb-2">Decisions</h4>
+                            <div class="space-y-2 text-sm">
+                              <p><strong class="font-medium text-gray-400 w-20 inline-block">Career:</strong> Computer Science</p>
+                              <p><strong class="font-medium text-gray-400 w-20 inline-block">Country:</strong> Canada</p>
+                              <p><strong class="font-medium text-gray-400 w-20 inline-block">Course:</strong> B.Sc. Computer Science (Honours)</p>
+                              <p><strong class="font-medium text-gray-400 w-20 inline-block">College:</strong> University of Toronto (pending)</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section class="scroll-mt-24" id="session-notes-section">
+                      <h2 class="text-lg font-semibold mb-4">Session Notes</h2>
+                      <div class="bg-[var(--card-dark)] border border-[var(--card-border)] rounded-xl p-4">
+                        <div class="mb-4">
+                          <div class="flex items-center gap-3 bg-[var(--bg-secondary)] p-2 rounded-lg border border-[var(--card-border)] focus-within:border-[var(--accent-purple)] transition-colors">
+                            <span class="material-icons text-purple-400">edit_note</span>
+                            <input class="w-full bg-transparent border-0 text-gray-300 placeholder-gray-500 focus:ring-0 text-sm" placeholder="Add a new session note..." type="text"/>
+                            <button class="bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-light)] text-white font-medium py-1.5 px-3 rounded-md text-sm transition whitespace-nowrap">Add</button>
+                          </div>
+                        </div>
+                        <div class="space-y-4">
+                          <div class="p-3 bg-[var(--bg-secondary)] rounded-lg">
+                            <div class="flex justify-between items-center mb-1">
+                              <p class="text-sm font-semibold">Session with Ahmed - March 15, 2024</p>
+                              <span class="text-xs text-gray-400">by You</span>
+                            </div>
+                            <p class="text-sm text-gray-300">Discussed U of T vs. Waterloo. Ahmed is leaning towards Waterloo due to their co-op program. We reviewed his SOP for Waterloo and made minor adjustments. He will send the final draft by tomorrow EOD.</p>
+                          </div>
+                          <div class="p-3 bg-[var(--bg-secondary)] rounded-lg">
+                            <div class="flex justify-between items-center mb-1">
+                              <p class="text-sm font-semibold">Quick Check-in - March 12, 2024</p>
+                              <span class="text-xs text-gray-400">by You</span>
+                            </div>
+                            <p class="text-sm text-gray-300">Followed up on the IELTS score submission. All confirmed.</p>
+                          </div>
+                        </div>
+                        <button class="text-purple-400 text-sm font-medium mt-3 hover:underline">View all notes</button>
+                      </div>
+                    </section>
+
+                    <div class="mt-6">
+                      <button class="w-full bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-light)] text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 text-base transition-colors duration-200">
+                        <span class="material-icons">add_circle_outline</span>
+                        <span>Add Session</span>
+                      </button>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            </div> <!-- /sqBody -->
+          </div>
+        </section>
+
+        <!-- Platform usage (selector + 2 filled line charts) -->
+        <section id="platform-usage" class="px-4 pt-6">
+          <div class="section-card p-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <span class="material-icons text-[var(--accent-purple)]">analytics</span>
+                <h3 class="text-lg font-semibold">Platform usage</h3>
+              </div>
+            </div>
+
+            <nav class="border-b border-[var(--bg-tertiary)] pt-3 pb-3 mb-4">
+              <div class="flex items-center flex-wrap gap-3">
+                <a href="#" id="puAll" class="tab-all"><span class="dot"></span><span>ALL</span></a>
+                <div class="v-sep"></div>
+                <span class="inline-flex items-center gap-2 text-[#E3DDF8]"><span class="material-icons text-base">format_list_bulleted</span><span>Lists:</span></span>
+                <div id="puTabs" class="flex items-center gap-4 flex-wrap"></div>
+                <div class="ml-auto">
+                  <label class="text-xs text-[var(--text-secondary)] mr-2">Jump to</label>
+                  <select id="puSelect" class="rounded-md bg-[var(--bg-tertiary)] border-0 text-sm"></select>
+                </div>
+              </div>
+            </nav>
+
+            <div class="grid md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)]">
+                <div class="flex items-center justify-between mb-2">
+                  <h4 class="font-semibold">Engagement over time</h4>
+                  <span class="text-xs text-[var(--text-secondary)]">Weekly</span>
+                </div>
+                <canvas id="engagementChart" height="120"></canvas>
+              </div>
+              <div class="p-4 rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)]">
+                <div class="flex items-center justify-between mb-2">
+                  <h4 class="font-semibold">Average readiness over time</h4>
+                  <span class="text-xs text-[var(--text-secondary)]">Weekly</span>
+                </div>
+                <canvas id="readinessChart" height="120"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- JS -->
+  <script>
+    /******** KPI arrows ********/
+    (function(){
+      const container = document.getElementById('kpi-container');
+      document.getElementById('scroll-left').addEventListener('click', ()=>container.scrollBy({left:-300,behavior:'smooth'}));
+      document.getElementById('scroll-right').addEventListener('click', ()=>container.scrollBy({left:300,behavior:'smooth'}));
+    })();
+
+    /******** Dummy Data (shared with widgets) ********/
+    const LISTS = [
+      { key:'11A', label:'Grade 11A' },
+      { key:'11B', label:'Grade 11B' },
+      { key:'12A', label:'Grade 12A' },
+      { key:'12B', label:'Grade 12B' },
+    ];
+
+    let COUNSELORS = [
+      { id:'c1', name:'Aisha Khan',    rank:'Senior Counselor', photo:'https://i.pravatar.cc/64?u=c1', grades:[11,12], lists:['11A','12A'] },
+      { id:'c2', name:'Omar Siddiqui', rank:'Senior Counselor', photo:'https://i.pravatar.cc/64?u=c2', grades:[11],    lists:['11A','11B'] },
+      { id:'c3', name:'Noah Smith',    rank:'Junior Counselor', photo:'https://i.pravatar.cc/64?u=c3', grades:[12],    lists:['12A','12B'] },
+      { id:'c4', name:'Zara Patel',    rank:'Senior Counselor', photo:'https://i.pravatar.cc/64?u=c4', grades:[11,12], lists:['11B','12B'] },
+      { id:'c5', name:'Emily Chen',    rank:'Junior Counselor', photo:'https://i.pravatar.cc/64?u=c5', grades:[11],    lists:['11A'] },
+      { id:'c6', name:'Hassan Raza',   rank:'Junior Counselor', photo:'https://i.pravatar.cc/64?u=c6', grades:[12],    lists:['12A'] },
+    ];
+
+    const NAMES = ['Ahmed Khan','Riya Sharma','Omar Ali','Sara Malik','Ishaan Verma','Fatima Noor','Zainab Patel','Kabir Chauhan','Noah Smith','Emily Chen','Hassan Raza','Maya Gupta','Liam Jones','Zara Qureshi','Arjun Nair','Nadia Rahman','Yusuf Iqbal','Karan Mehta','Priya Das','Aisha Khan'];
+    function mkStudent(id, name, grade, listKey){
+      const statuses = ['track','help','active'];
+      return { id, name, grade, listKey, status: statuses[id.length%3], lastActiveHours: Math.floor(1+Math.random()*72), assignedTo:null };
+    }
+    const STUDENTS = {
+      '11A': Array.from({length:14}, (_,i)=> mkStudent('11A_'+i, NAMES[i%NAMES.length], 11, '11A')),
+      '11B': Array.from({length:12}, (_,i)=> mkStudent('11B_'+i, NAMES[(i+4)%NAMES.length], 11, '11B')),
+      '12A': Array.from({length:16}, (_,i)=> mkStudent('12A_'+i, NAMES[(i+8)%NAMES.length], 12, '12A')),
+      '12B': Array.from({length:15}, (_,i)=> mkStudent('12B_'+i, NAMES[(i+2)%NAMES.length], 12, '12B')),
+    };
+
+    const PALETTE = [
+      '#e11d48','#06b6d4','#22c55e','#f59e0b','#8b5cf6','#ef4444','#10b981','#3b82f6',
+      '#a855f7','#fb7185','#14b8a6','#f97316','#84cc16','#0ea5e9','#f43f5e','#64748b',
+      '#ec4899','#7c3aed','#059669','#d97706'
+    ];
+    function ensureCounselorColors(){
+      COUNSELORS = COUNSELORS.map((c,i)=> ({ ...c, color: PALETTE[i % PALETTE.length] }));
+    }
+
+    /******** Workload Manager (mini) ********/
+    let currentListKey = 'ALL';
+    let wlChart = null;
+
+    function counselorsForList(listKey){
+      if(listKey==='ALL') return COUNSELORS;
+      return COUNSELORS.filter(c=>c.lists.includes(listKey));
+    }
+    function studentsForList(listKey){
+      if(listKey==='ALL') return Object.values(STUDENTS).flat();
+      return STUDENTS[listKey]||[];
+    }
+    function countsByCounselor(listKey){
+      const map = new Map(COUNSELORS.map(c=>[c.id,0]));
+      const arr = studentsForList(listKey);
+      for(const s of arr){ if(s.assignedTo && map.has(s.assignedTo)) map.set(s.assignedTo, map.get(s.assignedTo)+1); }
+      return map;
+    }
+    function balanceScore(arr){
+      const mean = arr.reduce((a,b)=>a+b,0)/(arr.length||1);
+      const stdev = Math.sqrt(arr.reduce((a,b)=>a+(b-mean)**2,0)/(arr.length||1));
+      if(mean===0) return 100;
+      return Math.max(0, 100 - Math.min(100, (stdev/mean)*100));
+    }
+    function scoreClass(score){ if(score>=86) return 'score-ok'; if(score>=61) return 'score-warn'; return 'score-bad'; }
+    function healthClass(count, ideal){ const dev=Math.abs((count-ideal)/(ideal||1)); if(dev<=0.10) return 'ok'; if(dev<=0.25) return 'warn'; return 'bad'; }
+
+    function setLogoColors(colors){
+      const el = document.getElementById('wlLogo');
+      el.style.setProperty('--wl-colors', (colors && colors.length) ? colors.join(',') : '#9F7AEA,#60A5FA,#34D399,#F59E0B');
+    }
+
+    function buildBarRow(label, count, shareInt, idealPct, hc, isIdeal=false, color=null){
+      const fill = isIdeal ? 'var(--accent-purple)' : (hc==='ok'?'var(--ok)':hc==='warn'?'var(--warn)':'var(--bad)');
+      const idealW = Math.min(100, Math.max(0, idealPct));
+      const actualW = Math.min(100, Math.max(0, shareInt));
+      const left = Math.min(actualW, idealW);
+      const width = Math.abs(actualW - idealW);
+      const colorDot = (!isIdeal && color) ? `<span class="w-2.5 h-2.5 rounded-sm" style="background:${color}"></span>` : '';
+      return `
+        <div class="${isIdeal ? 'wl-ideal' : 'p-3 rounded-lg border border-[var(--card-border)] bg-[var(--bg-secondary)]'}">
+          <div class="flex items-center justify-between mb-1 text-sm">
+            <div class="flex items-center gap-2">${colorDot}<span class="font-medium">${label}</span></div>
+            <span class="text-[var(--text-secondary)]">${count} students · <span class='font-bold' style="color:${fill}">${shareInt}%</span></span>
+          </div>
+          <div class="bar relative">
+            <div class="absolute inset-y-0 left-0 rounded-full" style="width:${idealW}%; background:linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,.14));"></div>
+            <div class="bar-fill" data-w="${actualW}" style="width:0%; background:${fill}"></div>
+            ${isIdeal?'':`<div class="absolute top-0 h-full opacity-55" style="left:${left}%; width:${width}%; background:repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 6px, transparent 6px 12px); border-radius:9999px;"></div>`}
+          </div>
+        </div>`;
+    }
+
+    function renderTabs(){
+      const tabAll = document.getElementById('tabAll');
+      tabAll.classList.toggle('tab-all-active', currentListKey==='ALL');
+
+      const row = document.getElementById('listTabs'); row.innerHTML = '';
+      LISTS.forEach(l=>{
+        const a = document.createElement('a');
+        a.href='#'; a.dataset.key=l.key; a.className='tab-link';
+        a.innerHTML = `<span>${l.label}</span>`;
+        if(currentListKey===l.key) a.classList.add('tab-link-active');
+        a.addEventListener('click', (e)=>{ e.preventDefault(); chooseList(l.key); });
+        row.appendChild(a);
+      });
+
+      const sel = document.getElementById('listSelect'); sel.innerHTML = `<option value="ALL">ALL</option>` + LISTS.map(l=>`<option value="${l.key}">${l.label}</option>`).join('');
+      sel.value = currentListKey;
+      sel.onchange = (e)=> chooseList(e.target.value);
+    }
+
+    function updateCTA(){
+      const btn = document.getElementById('goDetailed');
+      if(currentListKey==='ALL'){
+        btn.setAttribute('href', 'counselors.html#workloadSection');
+        btn.setAttribute('title', 'Select a specific list to deep-link');
+        btn.classList.add('disabled');
+        btn.setAttribute('disabled','disabled');
+      } else {
+        btn.setAttribute('href', `counselors.html?list=${encodeURIComponent(currentListKey)}#workloadSection`);
+        btn.removeAttribute('disabled');
+        btn.classList.remove('disabled');
+        btn.removeAttribute('title');
+      }
+    }
+
+    function renderWorkload(){
+      const scopeC = counselorsForList(currentListKey);
+      const arr = studentsForList(currentListKey);
+
+      // Title
+      const title = (currentListKey==='ALL') ? 'Workload Balance — All Lists' : `Workload Balance — ${LISTS.find(l=>l.key===currentListKey)?.label || currentListKey}`;
+      document.getElementById('wlTitle').textContent = title;
+
+      // Seed once
+      if(!renderWorkload._seeded){
+        Object.keys(STUDENTS).forEach(k=>{
+          const elig = COUNSELORS.filter(c=>c.lists.includes(k)).map(c=>c.id);
+          (STUDENTS[k]||[]).forEach(s=>{
+            if(Math.random()<0.55 && elig.length){ s.assignedTo = elig[Math.floor(Math.random()*elig.length)]; }
+          });
+        });
+        renderWorkload._seeded = true;
+      }
+
+      // Counts
+      const totalsMap = new Map(scopeC.map(c=>[c.id,0]));
+      let unassigned = 0;
+      arr.forEach(s=>{
+        if(!s.assignedTo) unassigned++;
+        else if(totalsMap.has(s.assignedTo)) totalsMap.set(s.assignedTo, totalsMap.get(s.assignedTo)+1);
+      });
+
+      // Score
+      const countsArr = scopeC.map(c=>totalsMap.get(c.id)||0);
+      const score = Math.round(balanceScore(countsArr));
+      const scEl = document.getElementById('wlHeaderScore');
+      scEl.className = 'balance-score '+(scoreClass(score));
+      scEl.innerHTML = `Balance Score ${score} <button class="score-info">i</button>`;
+
+      // Logo gradient
+      const colorsForLogo = scopeC.map(c=>c.color);
+      const logo = document.getElementById('wlLogo');
+      logo.style.setProperty('--wl-colors', colorsForLogo.length ? colorsForLogo.join(',') : '#9F7AEA,#60A5FA,#34D399,#F59E0B');
+
+      // Donut
+      const labels = scopeC.map(c=>c.name).concat(unassigned>0?['Unassigned']:[]);
+      const data = scopeC.map(c=>totalsMap.get(c.id)||0).concat(unassigned>0?[unassigned]:[]);
+      const colors = scopeC.map(c=>c.color).concat(unassigned>0?['#6b7280']:[]);
+      const ctx = document.getElementById('wlPie').getContext('2d');
+      if(wlChart) wlChart.destroy();
+      wlChart = new Chart(ctx, {
+        type:'doughnut',
+        data:{ labels, datasets:[{ data, backgroundColor: colors, borderColor:'var(--card-dark)', borderWidth:2, hoverOffset:12 }]},
+        options:{ responsive:true, cutout:'55%', plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=> {
+          const total = data.reduce((a,b)=>a+b,0) || 1;
+          const val = ctx.raw||0; const pct = ((val/total)*100).toFixed(1);
+          return `${ctx.label}: ${val} (${pct}%)`;
+        }}}}, animation:{ duration:800, easing:'easeInOutCubic' } }
+      });
+
+      // Legend
+      document.getElementById('pieLegend').innerHTML = labels.map((lbl,i)=>`
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-sm" style="background:${colors[i]}"></span>
+          <span>${lbl}</span>
+          <span class="ml-auto font-mono text-gray-400">${data[i]||0}</span>
+        </div>
+      `).join('');
+
+      // Bars
+      const wrap = document.getElementById('wlBars'); wrap.innerHTML='';
+      const total = arr.length || 1;
+      const ideal = (total)/(scopeC.length||1);
+      const idealPct = Math.round((ideal/(total||1))*100);
+      wrap.insertAdjacentHTML('beforeend', buildBarRow('Ideal (even split)', Math.round(ideal), idealPct, idealPct, 'ok', true));
+      scopeC.forEach(c=>{
+        const count = totalsMap.get(c.id)||0;
+        const shareInt = Math.round((count/total)*100);
+        const hc = healthClass(count, ideal);
+        wrap.insertAdjacentHTML('beforeend', buildBarRow(c.name, count, shareInt, idealPct, hc, false, c.color));
+      });
+
+      // Animate widths
+      requestAnimationFrame(()=>{ document.querySelectorAll('#wlBars .bar-fill').forEach(el=>{ const w=el.getAttribute('data-w'); if(w!=null){ el.style.width = w+'%'; }}); });
+
+      // CTA
+      updateCTA();
+    }
+
+    function chooseList(key){
+      currentListKey = key;
+      renderTabs();
+      renderWorkload();
+    }
+
+    /******** Student quick view: favorites + selection ********/
+    const favKey = 'sq_favs';
+    function loadFavs(){ try{ return new Set(JSON.parse(localStorage.getItem(favKey)||'[]')); }catch{ return new Set(); } }
+    function saveFavs(set){ localStorage.setItem(favKey, JSON.stringify([...set])); }
+
+    function reorderSqList(){
+      const ul = document.getElementById('sqList');
+      const favs = loadFavs();
+      const items = Array.from(ul.children);
+      items.sort((a,b)=>{
+        const af = favs.has(a.dataset.id)?1:0;
+        const bf = favs.has(b.dataset.id)?1:0;
+        if(af!==bf) return bf-af; // favs first
+        return 0; // keep relative otherwise
+      });
+      items.forEach(li=>ul.appendChild(li));
+      // set icon states
+      items.forEach(li=>{
+        const btn = li.querySelector('.fav-btn');
+        btn.textContent = loadFavs().has(li.dataset.id) ? 'star' : 'star_border';
+      });
+    }
+
+    function applySqSelection(li){
+      document.querySelectorAll('#sqList li').forEach(x=>x.classList.remove('sq-li-active'));
+      li.classList.add('sq-li-active');
+      // Update detail header
+      const name = li.dataset.name;
+      const grade = li.dataset.grade;
+      const status = li.dataset.status; // ontrack | needhelp | atrisk
+      const readiness = parseInt(li.dataset.readiness||'0',10);
+      const avatar = li.dataset.avatar;
+
+      document.getElementById('sqDetailAvatar').src = avatar;
+      document.getElementById('sqDetailTitle').textContent = `${name}'s Dashboard`;
+      document.getElementById('sqDetailGrade').textContent = `Grade ${grade}`;
+
+      const statusEl = document.getElementById('sqDetailStatus');
+      if(status==='ontrack'){ statusEl.className = 'bg-green-500/20 text-green-300 text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1'; statusEl.innerHTML = '<span class="h-2 w-2 bg-green-400 rounded-full"></span> On Track'; }
+      else if(status==='needhelp'){ statusEl.className = 'bg-yellow-500/20 text-yellow-300 text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1'; statusEl.innerHTML = '<span class="h-2 w-2 bg-yellow-400 rounded-full"></span> Needs Help'; }
+      else { statusEl.className = 'bg-red-500/20 text-red-300 text-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1'; statusEl.innerHTML = '<span class="h-2 w-2 bg-red-400 rounded-full"></span> At Risk'; }
+
+      // Gauge
+      const arc = document.getElementById('sqGaugeArc');
+      arc.setAttribute('stroke-dashoffset', `calc(282.7 - (282.7 * ${readiness}) / 100)`);
+      document.getElementById('sqGaugeValue').textContent = `${readiness}%`;
+    }
+
+    function wireSq(){
+      const ul = document.getElementById('sqList');
+      // favorites
+      ul.addEventListener('click', (e)=>{
+        const li = e.target.closest('li');
+        if(!li) return;
+        if(e.target.classList.contains('fav-btn')){
+          const favs = loadFavs();
+          const id = li.dataset.id;
+          if(favs.has(id)) favs.delete(id); else favs.add(id);
+          saveFavs(favs);
+          reorderSqList();
+          return;
+        }
+        // select
+        applySqSelection(li);
+      });
+      // search
+      const s = document.getElementById('sqSearch');
+      s.addEventListener('input', ()=>{
+        const q = s.value.trim().toLowerCase();
+        Array.from(ul.children).forEach(li=>{
+          const name = (li.dataset.name||'').toLowerCase();
+          li.classList.toggle('hidden', q && !name.includes(q));
+        });
+      });
+      // initial fav render
+      reorderSqList();
+    }
+
+    // Collapse handlers
+    document.getElementById('sqToggle').addEventListener('click', ()=>{
+      const body = document.getElementById('sqBody');
+      const icon = document.querySelector('#sqToggle .material-icons');
+      const hide = body.classList.toggle('hidden');
+      icon.textContent = hide ? 'expand_more' : 'expand_less';
+    });
+
+    /******** Platform usage charts ********/
+    let puKey = 'ALL';
+    let engagementChart = null;
+    let readinessChart = null;
+
+    function renderPuTabs(){
+      const all = document.getElementById('puAll');
+      all.classList.toggle('tab-all-active', puKey==='ALL');
+      const wrap = document.getElementById('puTabs'); wrap.innerHTML='';
+      LISTS.forEach(l=>{
+        const a = document.createElement('a');
+        a.href='#'; a.className='tab-link'; a.textContent = l.label;
+        if(puKey===l.key) a.classList.add('tab-link-active');
+        a.addEventListener('click', (e)=>{ e.preventDefault(); choosePu(l.key); });
+        wrap.appendChild(a);
+      });
+      const sel = document.getElementById('puSelect');
+      sel.innerHTML = `<option value="ALL">ALL</option>` + LISTS.map(l=>`<option value="${l.key}">${l.label}</option>`).join('');
+      sel.value = puKey;
+      sel.onchange = (e)=> choosePu(e.target.value);
+    }
+
+    // Simple seeded RNG for stable series per list
+    function seededSeries(len, min, max, seedStr){
+      let h=0; for(let i=0;i<seedStr.length;i++){ h = (h*31 + seedStr.charCodeAt(i))|0; }
+      function rnd(){ h = (1103515245*h + 12345) & 0x7fffffff; return h/0x7fffffff; }
+      const out=[]; let val = min + (max-min)*0.3 + rnd()*(max-min)*0.2; // start somewhere in lower-middle
+      for(let i=0;i<len;i++){
+        const drift = (max-min)*0.03*(rnd()-0.2); // small random drift
+        val = Math.min(max, Math.max(min, val + drift + (i>0? (max-min)*0.01 : 0))); // gentle upward bias
+        out.push(+val.toFixed(1));
+      }
+      return out;
+    }
+
+    function buildLine(ctx, labels, data, color){
+      return new Chart(ctx, {
+        type:'line',
+        data:{ labels, datasets:[{
+          label:'', data, borderColor: color, backgroundColor: color+'33', fill:true, tension:0.35, pointRadius:0, borderWidth:2
+        }]},
+        options:{
+          responsive:true,
+          plugins:{ legend:{display:false}, tooltip:{ intersect:false, mode:'index' } },
+          scales:{
+            x:{ grid:{ color:'rgba(255,255,255,.06)' }, ticks:{ color:'#cbd5e1', font:{ size:10 } } },
+            y:{ grid:{ color:'rgba(255,255,255,.06)' }, ticks:{ color:'#cbd5e1', font:{ size:10 } }, beginAtZero:true }
+          }
+        }
+      });
+    }
+
+    function renderPuCharts(){
+      const labels = Array.from({length:12}, (_,i)=>`W${i+1}`);
+      const key = puKey || 'ALL';
+      const eData = seededSeries(12, 10, 100, 'eng-'+key);      // engagement units
+      const rData = seededSeries(12, 40, 95,  'read-'+key);     // readiness %
+
+      const eCtx = document.getElementById('engagementChart').getContext('2d');
+      const rCtx = document.getElementById('readinessChart').getContext('2d');
+      if(engagementChart) engagementChart.destroy();
+      if(readinessChart) readinessChart.destroy();
+
+      engagementChart = buildLine(eCtx, labels, eData, '#3b82f6'); // blue
+      readinessChart  = buildLine(rCtx, labels, rData, '#10b981'); // green
+    }
+
+    function choosePu(key){
+      puKey = key;
+      renderPuTabs();
+      renderPuCharts();
+    }
+
+    /******** Init ********/
+    document.addEventListener('DOMContentLoaded', ()=>{
+      ensureCounselorColors();
+
+      // Workload manager
+      renderTabs();
+      chooseList('ALL');
+      document.getElementById('wlCollapseToggle').addEventListener('click', ()=>{
+        const body = document.getElementById('wlBody');
+        const icon = document.querySelector('#wlCollapseToggle .material-icons');
+        const hide = body.classList.toggle('hidden');
+        icon.textContent = hide ? 'expand_more' : 'expand_less';
+      });
+
+      // Student quick view
+      wireSq(); // favorites + selection
+      // ensure first item selected reflects in detail
+      const first = document.querySelector('#sqList li');
+      if(first) applySqSelection(first);
+
+      // Platform usage
+      choosePu('ALL');
+    });
+  </script>
+</body>
+</html>

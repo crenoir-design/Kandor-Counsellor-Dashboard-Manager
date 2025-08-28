@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kandor – Counselors</title>
+
+  <!-- Tailwind CSS (Forms + Container Queries) -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet"/>
+
+  <!-- Chart.js for pie -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Theme -->
+  <style type="text/tailwindcss">
+    :root{
+      --bg-primary:#1A1625;
+      --bg-secondary:#2A2438;
+      --bg-tertiary:#3E3852;
+      --text-primary:#F9FAFB;
+      --text-secondary:#D1D5DB;
+      --text-lists:#E3DDF8;
+      --accent-purple:#9F7AEA;
+      --accent-purple-dark:#6f54c0;
+      --accent-purple-hover:#b9a3f4;
+      --kandor-green:#10B981;
+      --card-dark:#221E30;
+      --card-border:#3A334E;
+      --dot-dark:#2b1f4a;
+      --ok:#10B981; --warn:#F59E0B; --bad:#EF4444;
+      --neutral:#8B8B8B;
+      --wl-inner-bg:#201b2c;
+    }
+    html{scroll-behavior:smooth;}
+    body{font-family:'Inter',sans-serif;background-color:var(--bg-primary);color:var(--text-primary);}
+
+    /* Sidebar */
+    .nav-link{ @apply flex items-center p-3 rounded-lg text-white; }
+    .nav-link:hover{ @apply bg-[var(--bg-tertiary)]; }
+    .nav-active{ @apply bg-[var(--accent-purple)]; }
+
+    /* Universal circular icon buttons */
+    .icon-btn{ @apply w-9 h-9 grid place-items-center rounded-full transition-colors; }
+    .icon-btn:hover{ @apply bg-white/10; }
+
+    /* Pills, chips */
+    .pill{ @apply inline-flex items-center px-2.5 h-7 rounded-full text-xs font-semibold bg-[var(--accent-purple)] text-white; }
+    .chip{ @apply px-4 h-9 flex items-center rounded-full bg-[var(--bg-tertiary)] text-sm cursor-pointer transition-colors; }
+    .chip:hover{ @apply bg-white/10; }
+    .chip.active{ @apply bg-[var(--accent-purple)]; }
+    .btn-disabled{ @apply opacity-50 cursor-not-allowed; }
+
+    /* Tabs header (ALL + lists) */
+    .lists-container { @apply flex items-center gap-2 flex-wrap; }
+    .tab-list { @apply flex items-center gap-4 flex-wrap; }
+    .tab-all{ @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg font-bold mb-1; background:transparent; color:var(--text-secondary); transition:background-color .15s ease, color .15s ease; }
+    .tab-all .dot{ width:8px;height:8px;border-radius:9999px;background:var(--accent-purple); }
+    .tab-all-active{ color:white; background:var(--accent-purple); }
+    .tab-all-active .dot{ background:var(--dot-dark); }
+    .tab-all:hover{ background:var(--accent-purple-dark); color:white; }
+    .v-sep{ @apply h-6 w-px bg-[var(--card-border)] mx-3; }
+    .lists-label{ @apply inline-flex items-center gap-2; color:var(--text-lists); }
+    .lists-label .material-icons{ @apply text-base; color:var(--text-lists); }
+    .tab-link{ @apply inline-flex items-center gap-2 pb-3 mb-[-2px]; color:var(--text-lists); border-bottom:2px solid transparent; }
+    .tab-link:hover{ @apply text-white; }
+    .tab-link-active{ @apply font-bold text-white; border-bottom-color:var(--accent-purple); }
+
+    /* Section shells */
+    .section-card{ @apply rounded-xl border border-[var(--card-border)] bg-[var(--card-dark)] shadow; }
+
+    /* Assign block */
+    .assign-left{ @apply w-56 shrink-0 border-r border-[var(--card-border)] bg-[var(--bg-secondary)] rounded-l-xl; }
+    .assign-left .item{ @apply px-3 py-2 rounded-md cursor-pointer flex items-center justify-between; }
+    .assign-left .item:hover{ @apply bg-white/10; }
+    .assign-left .item.active{ @apply bg-[var(--accent-purple)] text-white; }
+
+    /* Bars */
+    .bar{ @apply h-2 w-full rounded-full bg-[var(--bg-tertiary)] overflow-hidden; }
+    .bar-fill{ @apply h-full rounded-full transition-[width] duration-500 ease-out; }
+    .ok{ background: var(--ok); } .warn{ background: var(--warn);} .bad{ background: var(--bad); }
+    .percent{ @apply font-bold; }
+
+    /* Dual (Actual vs Ideal) bar */
+    .dual{ position:relative; }
+    .dual .ideal{ position:absolute; inset:0 auto 0 0; height:100%; border-radius:9999px; background:linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,.14)); }
+    .dual .actual{ position:relative; }
+    .dual .delta{ position:absolute; top:0; height:100%; opacity:.55; background:repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 6px, transparent 6px 12px); border-radius:9999px; pointer-events:none; }
+    .dual .delta.plus{ box-shadow: inset 0 0 0 1px rgba(245,158,11,.35); }
+    .dual .delta.minus{ box-shadow: inset 0 0 0 1px rgba(239,68,68,.35); }
+
+    /* Cards */
+    .c-card{ @apply p-4 rounded-xl bg-[var(--card-dark)] shadow transition border border-[var(--card-border)] relative; }
+    .c-card:hover{ @apply bg-white/5; transform: translateY(-2px); }
+    /* NOTE: allow inline bg color to show (no more transparent override) */
+    .c-swatch{ @apply absolute top-3 right-3 h-8 w-8 rounded-lg border border-[var(--card-border)]; }
+
+    /* Student pills (list view) */
+    .s-pill{ @apply inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-[var(--bg-tertiary)] text-xs mr-2 mb-2 border border-transparent; }
+    .s-pill.draggable{ cursor:grab; }
+    .s-pill:hover{ @apply border border-[var(--accent-purple)] bg-[var(--bg-secondary)]; }
+    .card-drag-from{ box-shadow: 0 0 0 3px rgba(159,122,234,.35) inset; }
+    .card-drop-target{ box-shadow: 0 0 0 3px rgba(159,122,234,.35) inset; }
+
+    /* Workload balance area */
+    .wl-wrap{ @apply rounded-xl; }
+    .wl-inner{ @apply rounded-3xl border-2 border-[var(--card-border)] p-4 md:p-5 shadow-lg; background: var(--wl-inner-bg); }
+    .wl-row{ @apply grid md:grid-cols-2 gap-4; }
+    .wl-legend{ @apply text-xs text-[var(--text-secondary)] grid grid-cols-2 gap-2 mt-2; }
+    .wl-ideal{ @apply p-3 rounded-lg border-2 border-dotted bg-[var(--bg-secondary)]; }
+
+    /* Balance score badge w/ info inside */
+    .balance-score{ @apply text-sm md:text-base font-extrabold px-3 py-1 rounded-lg inline-flex items-center gap-2; }
+    .score-ok{ background: rgba(16,185,129,.15); color: var(--ok); }
+    .score-warn{ background: rgba(245,158,11,.15); color: var(--warn); }
+    .score-bad{ background: rgba(239,68,68,.15); color: var(--bad); }
+    .score-info{ @apply w-5 h-5 grid place-items-center rounded-full text-[11px] font-black; background: currentColor; color: #0b0b0b; }
+
+    /* Donut logo (true ring, thicker, conic-gradient) */
+    .wl-logo{ --ring-thickness: 9px; width: 48px; height: 48px; border-radius: 9999px; position: relative; filter: drop-shadow(0 6px 16px rgba(0,0,0,.25)); }
+    .wl-logo::before{ content:''; position:absolute; inset:0; border-radius:inherit; background: conic-gradient(var(--wl-colors, #9F7AEA,#60A5FA,#34D399,#F59E0B)); animation: spin 18s linear infinite; }
+    .wl-logo::after{ content:''; position:absolute; inset: var(--ring-thickness); border-radius:inherit; background: var(--wl-inner-bg); }
+    @keyframes spin { to { transform: rotate(360deg) } }
+
+    /* Search */
+    .search-box input{ @apply bg-transparent outline-none placeholder:text-[var(--text-secondary)] text-sm border-0 focus:ring-0 appearance-none w-full; }
+    .grade-pill-solid{ @apply inline-flex items-center px-2.5 h-7 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/10; }
+    .grade-pill-solid:hover{ @apply bg-white/20; }
+
+    /* Badge + buttons */
+    .badge{ @apply inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-white/10; }
+    .btn{ @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm; }
+    .btn-primary{ @apply bg-[var(--accent-purple)] text-white hover:bg-[var(--accent-purple-hover)]; }
+    .btn-ghost{ @apply bg-[var(--bg-tertiary)] hover:bg-white/10; }
+
+    /* Tooltip (simple) */
+    .tt{ @apply fixed z-50 px-2 py-1 rounded bg-black/80 text-[11px] text-white pointer-events-none; transform: translate(-50%,-120%); white-space:nowrap; }
+
+    /* Quick Assign */
+    .qa-bar{ @apply flex items-center flex-wrap gap-2; }
+    .qa-pill{ @apply inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--card-border)] cursor-pointer transition; }
+    .qa-pill:hover{ @apply bg-white/10; }
+    .qa-pill.disabled{ @apply opacity-50 cursor-not-allowed; }
+    .qa-pill .count{ @apply text-[10px] px-1.5 py-0.5 rounded bg-black/20; }
+  </style>
+</head>
+
+<body class="flex h-screen overflow-hidden">
+  <!-- SIDEBAR -->
+  <aside class="w-64 bg-[var(--bg-secondary)] flex flex-col p-4 space-y-4 shadow-2xl z-20">
+    <div class="text-2xl font-bold text-white mb-4">kandor</div>
+    <nav class="flex flex-col space-y-2">
+      <a href="index.html" class="nav-link"><span class="material-icons text-2xl">dashboard</span><span class="ml-4 font-medium">Dashboard</span></a>
+      <a href="student.html" class="nav-link"><span class="material-icons text-2xl">people</span><span class="ml-4 font-medium">Students</span></a>
+      <a href="counselors.html" class="nav-link nav-active"><span class="material-icons text-2xl">groups</span><span class="ml-4 font-medium">Counselors</span></a>
+      <a href="settings.html" class="nav-link"><span class="material-icons text-2xl">settings</span><span class="ml-4 font-medium">Settings</span></a>
+    </nav>
+    <div class="flex-grow"></div>
+    <div class="p-4 bg-orange-500/10 border border-orange-500/30 rounded-lg text-center">
+      <h4 class="font-bold text-orange-400">Future Chatbot Module</h4>
+      <p class="text-sm text-orange-300 mt-1">AI-powered collaboration coming soon!</p>
+    </div>
+    <a href="#" class="nav-link"><span class="material-icons text-2xl">logout</span><span class="ml-4 font-medium">Logout</span></a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-[var(--bg-secondary)] border-b border-[var(--card-border)] p-4 flex justify-between items-center sticky top-0 z-20">
+      <div class="text-2xl font-semibold">Counselors</div>
+      <div class="flex items-center space-x-2">
+        <button class="icon-btn"><span class="material-icons-outlined text-[var(--text-primary)]">notifications</span></button>
+        <div class="flex items-center">
+          <img class="w-10 h-10 rounded-full object-cover" src="https://i.pravatar.cc/80?u=manager-angel" alt="Manager"/>
+          <div class="ml-2">
+            <p class="text-sm font-semibold">Angel Noah</p>
+            <p class="text-xs text-[var(--text-secondary)]">Manager</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto">
+      <div class="max-w-6xl mx-auto pb-28">
+        <!-- ========= BULK ASSIGN (collapsible) ========= -->
+        <section id="assignBlock" class="px-4 pt-6 hidden">
+          <div class="section-card">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--card-border)]">
+              <div class="flex items-center gap-3">
+                <span class="material-icons text-[var(--accent-purple)]">group_add</span>
+                <h3 class="text-lg font-semibold">Bulk Assign</h3>
+                <span id="assignBadge" class="badge">—</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <!-- Top Assign toolbar -->
+                <button id="btnAddCounselorHdr" class="btn btn-ghost">
+                  <span class="material-icons text-base">person_add</span> Add Counselor
+                </button>
+                <button id="btnAssignCounselorHdr" class="btn btn-primary btn-disabled" disabled>
+                  <span class="material-icons text-base">how_to_reg</span> Assign Counselor
+                </button>
+                <button id="btnSmartAssignHdr" class="btn btn-ghost btn-disabled" disabled title="Balance across eligible counselors">
+                  <span class="material-icons text-base">auto_fix_high</span> Smart Assign
+                </button>
+                <button id="collapseAssign" class="icon-btn" title="Collapse"><span class="material-icons">expand_less</span></button>
+              </div>
+            </div>
+
+            <div id="assignBody" class="grid md:grid-cols-[14rem_1fr]">
+              <!-- Left: lists nav -->
+              <div class="assign-left p-3 rounded-l-xl">
+                <p class="text-xs text-[var(--text-secondary)] mb-2">Lists with Unassigned</p>
+                <div id="assignListNav" class="space-y-1"><!-- items injected --></div>
+              </div>
+
+              <!-- Right: Quick Assign + students table -->
+              <div class="p-4">
+                <!-- Quick Assign toolbar -->
+                <div id="quickAssign" class="mb-3">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="text-sm font-semibold">Quick Assign</div>
+                    <div id="qaHint" class="text-xs text-[var(--text-secondary)]">Select students to enable</div>
+                  </div>
+                  <div id="quickAssignPills" class="qa-bar"></div>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-[var(--card-border)]">
+                  <table class="min-w-[800px] w-full bg-[var(--card-dark)]">
+                    <thead class="bg-[var(--bg-secondary)]">
+                      <tr>
+                        <th class="px-4 py-2 text-left"><input id="assignSelectAll" type="checkbox" class="rounded border-[var(--card-border)] bg-transparent"/></th>
+                        <th class="px-4 py-2 text-left">Student</th>
+                        <th class="px-4 py-2 text-left">Grade</th>
+                        <th class="px-4 py-2 text-left">Last Active</th>
+                        <th class="px-4 py-2 text-left">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="assignTableBody"><!-- rows injected --></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========= WORKLOAD MANAGER (parent, not collapsible) ========= -->
+        <section id="workloadManager" class="px-4 pt-4">
+          <div class="section-card p-4">
+
+            <!-- (Nested) FILTER BAR lives INSIDE Workload Manager -->
+            <nav id="listsFilterBar" class="border-b border-[var(--bg-tertiary)] pt-2 pb-3 mb-3">
+              <div class="flex items-center justify-between">
+                <div class="lists-container">
+                  <a href="#" id="tabAll" class="tab-all" data-key="ALL"><span class="dot"></span><span>ALL</span></a>
+                  <div class="v-sep"></div>
+                  <span class="lists-label"><span class="material-icons">format_list_bulleted</span><span>Lists:</span></span>
+                  <div id="listTabs" class="tab-list"></div>
+                </div>
+              </div>
+            </nav>
+
+            <!-- Workload Balance (collapsible) -->
+            <section id="workloadSection">
+              <div class="wl-wrap" id="wlContainer">
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center gap-3">
+                    <div id="wlLogo" class="wl-logo"></div>
+                    <h4 class="text-lg font-semibold" id="wlTitle">Workload Balance</h4>
+                    <span id="wlHeaderScore" class="balance-score">Balance Score — <button id="wlInfo" class="score-info">i</button></span>
+                  </div>
+                  <button id="wlCollapseToggle" class="icon-btn" title="Collapse/Expand"><span class="material-icons">expand_less</span></button>
+                </div>
+
+                <div class="wl-inner">
+                  <div id="wlRow" class="wl-row">
+                    <div class="p-3 border border-[var(--card-border)] rounded-lg bg-[var(--bg-secondary)]">
+                      <div class="relative">
+                        <div class="w-full max-w-[20rem] mx-auto">
+                          <canvas id="wlPie"></canvas>
+                        </div>
+                        <div id="pieLegend" class="wl-legend mt-3"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div id="wlBars" class="space-y-3"></div>
+                      <div id="wlLegendNote" class="text-[10px] text-[var(--text-secondary)] mt-3 text-right">
+                        <b>Legend:</b> <span style="color:var(--ok)">■</span> ±10% · <span style="color:var(--warn)">■</span> 10–25% · <span style="color:var(--bad)">■</span> &gt;25% from ideal
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mt-4">
+              <div class="search-box flex gap-2 bg-[var(--bg-tertiary)] rounded-xl h-10 items-center px-4 flex-1">
+                <span class="material-icons-outlined text-[var(--text-secondary)] text-[20px]">search</span>
+                <input id="searchInput" placeholder="Search counselor by name..."/>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <span class="filter-chip chip" data-filter="active" title="Active Engagement">📈 Active</span>
+                <span class="filter-chip chip" data-filter="help" title="Needs Help">🚩 Needs Help</span>
+                <span class="filter-chip chip" data-filter="track" title="On Track">✅ On Track</span>
+                <span class="filter-chip chip" data-filter="unassigned" title="Unassigned">🧷 Unassigned</span>
+              </div>
+            </div>
+
+            <!-- Heading row: dynamic title + grade pills (ALL) or Add Counselor (LIST) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-5">
+              <div class="flex items-center gap-3 flex-wrap">
+                <h3 id="contextHeading" class="text-xl font-bold text-white">ALL</h3>
+                <div id="gradePillsHeading" class="hidden md:flex items-center gap-2">
+                  <button data-grade="11" class="grade-pill-solid">Grade 11</button>
+                  <button data-grade="12" class="grade-pill-solid">Grade 12</button>
+                </div>
+              </div>
+              <button id="btnAddCounselor" class="btn btn-primary hidden">
+                <span class="material-icons text-base">person_add</span> Add Counselor
+              </button>
+            </div>
+
+            <!-- Cards -->
+            <section id="cardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-4"></section>
+          </div>
+        </section>
+
+        <!-- ========= COUNSELORS (master list + Add New Counselor) ========= -->
+        <section id="allCounselorsSection" class="px-4 pt-6">
+          <div class="section-card p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="material-icons text-[var(--accent-purple)]">groups</span>
+                <h3 class="text-lg font-semibold">Counselors</h3>
+              </div>
+              <button id="btnAddNewCounselor" class="btn btn-ghost">
+                <span class="material-icons text-base">person_add_alt</span> Add New Counselor
+              </button>
+            </div>
+            <div id="allCounselorsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Modals -->
+  <!-- Assign to Counselor Modal (single-select) -->
+  <div id="assignModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative mx-auto mt-20 w-[92%] max-w-3xl rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-lg font-semibold">Assign to Counselor</h3>
+        <button id="closeAssignModal" class="icon-btn"><span class="material-icons text-gray-300">close</span></button>
+      </div>
+      <div class="p-5">
+        <p class="text-sm text-[var(--text-secondary)] mb-3">Select a counselor eligible for <b id="assignModalList">—</b>.</p>
+        <div id="assignModalWL" class="mb-4 p-3 rounded-lg border border-[var(--card-border)] bg-[var(--card-dark)]"><!-- filled by JS --></div>
+        <div id="assignCounselorGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"><!-- counselor options injected --></div>
+      </div>
+      <div class="px-5 py-4 border-t border-[var(--card-border)] flex items-center justify-end gap-3">
+        <button id="confirmAssign" class="px-4 py-2 rounded-lg bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-white text-sm font-semibold btn-disabled" disabled>Assign</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm DnD Move Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative mx-auto mt-28 w-[92%] max-w-sm rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--card-border)]">
+        <h3 id="confirmTitle" class="text-lg font-semibold">Confirm change</h3>
+      </div>
+      <div class="p-5">
+        <p id="confirmMessage" class="text-sm text-[var(--text-secondary)]">Are you sure?</p>
+      </div>
+      <div class="flex items-center justify-end gap-3 px-5 py-4 border-t border-[var(--card-border)]">
+        <button id="confirmCancel" class="px-4 py-2 rounded-lg bg-[var(--bg-tertiary)] text-sm">Cancel</button>
+        <button id="confirmOk" class="px-4 py-2 rounded-lg bg-[var(--accent-purple)] hover:bg-[var(--accent-purple-hover)] text-sm font-semibold text-white">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Balance Score info -->
+  <div id="scoreInfoModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="relative mx-auto mt-28 w-[92%] max-w-sm rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] p-5 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <span class="material-icons text-[var(--accent-purple)]">info</span>
+        <div>
+          <h4 class="font-semibold mb-1">About Balance Score</h4>
+          <p class="text-sm text-[var(--text-secondary)]">
+            Balance Score measures how evenly students are distributed across eligible counselors in view.
+            Higher is better. <span class="text-[var(--ok)] font-semibold">Green ≥ 86</span> ·
+            <span class="text-[var(--warn)] font-semibold">Yellow 61–85</span> ·
+            <span class="text-[var(--bad)] font-semibold">Red ≤ 60</span>.
+          </p>
+        </div>
+      </div>
+      <div class="mt-4 text-right">
+        <button id="scoreInfoClose" class="btn btn-ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Counselor TO CURRENT LIST (assign existing counselor to list) -->
+  <div id="addCounselorModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="relative mx-auto mt-12 w-[94%] max-w-5xl rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-lg font-semibold">Add Counselor to <span id="addCounselorListLabel">—</span></h3>
+        <button id="addCounselorClose" class="icon-btn"><span class="material-icons text-gray-300">close</span></button>
+      </div>
+      <div class="p-5">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="search-box flex gap-2 bg-[var(--bg-tertiary)] rounded-xl h-10 items-center px-4 flex-1">
+            <span class="material-icons-outlined text-[var(--text-secondary)] text-[20px]">search</span>
+            <input id="addCounselorSearch" placeholder="Search counselor..."/>
+          </div>
+          <span class="text-xs text-[var(--text-secondary)]">Select one or more counselors to add to this list.</span>
+        </div>
+        <div id="addCounselorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+      <div class="px-5 py-4 border-t border-[var(--card-border)] flex items-center justify-end gap-3">
+        <button id="addCounselorConfirm" class="btn btn-primary btn-disabled" disabled>Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add NEW Counselor (system-wide) -->
+  <div id="addNewCounselorModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="relative mx-auto mt-10 w-[94%] max-w-3xl rounded-xl border border-[var(--card-border)] bg-[var(--bg-secondary)] shadow-2xl">
+      <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-lg font-semibold">Add New Counselor</h3>
+        <button id="addNewCounselorClose" class="icon-btn"><span class="material-icons text-gray-300">close</span></button>
+      </div>
+      <div class="p-5 grid md:grid-cols-2 gap-5">
+        <div class="space-y-3">
+          <label class="block">
+            <span class="text-xs text-[var(--text-secondary)]">Name</span>
+            <input id="newCName" class="mt-1 w-full rounded-lg bg-[var(--bg-tertiary)] border-0" placeholder="Full name"/>
+          </label>
+          <label class="block">
+            <span class="text-xs text-[var(--text-secondary)]">Rank</span>
+            <select id="newCRank" class="mt-1 w-full rounded-lg bg-[var(--bg-tertiary)] border-0">
+              <option>Senior Counselor</option>
+              <option>Junior Counselor</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="text-xs text-[var(--text-secondary)]">Photo URL</span>
+            <input id="newCPhoto" class="mt-1 w-full rounded-lg bg-[var(--bg-tertiary)] border-0" placeholder="https://…"/>
+          </label>
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-2">
+              <input type="checkbox" id="newCGrade11" class="rounded bg-transparent border-[var(--card-border)]"> <span>Grade 11</span>
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <input type="checkbox" id="newCGrade12" class="rounded bg-transparent border-[var(--card-border)]"> <span>Grade 12</span>
+            </label>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-xs text-[var(--text-secondary)]">Lists (★ to star)</div>
+          <div id="newCLists" class="grid grid-cols-2 gap-2"><!-- chips inserted --></div>
+          <div class="mt-3">
+            <img id="newCPreview" class="w-28 h-28 rounded-xl object-cover border border-[var(--card-border)]" src="https://i.pravatar.cc/112?u=new" alt="">
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-4 border-t border-[var(--card-border)] flex items-center justify-end gap-3">
+        <button id="addNewCounselorSave" class="btn btn-primary">Save Counselor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script>
+    /***********************
+     * DUMMY DATA
+     ***********************/
+    const LISTS = [
+      { key:'11A', label:'Grade 11A', deletable:true },
+      { key:'11B', label:'Grade 11B', deletable:true },
+      { key:'12A', label:'Grade 12A', deletable:true },
+      { key:'12B', label:'Grade 12B', deletable:true },
+    ];
+
+    let COUNSELORS = [
+      { id:'c1', name:'Aisha Khan',    rank:'Senior Counselor', photo:'https://i.pravatar.cc/64?u=c1', grades:[11,12], lists:['11A','12A'] },
+      { id:'c2', name:'Omar Siddiqui', rank:'Senior Counselor', photo:'https://i.pravatar.cc/64?u=c2', grades:[11],    lists:['11A','11B'] },
+      { id:'c3', name:'Noah Smith',    rank:'Junior Counselor', photo:'https://i.pravatar.cc/64?u=c3', grades:[12],    lists:['12A','12B'] },
+      { id:'c4', name:'Zara Patel',    rank:'Senior Counselor', photo:'https://i.pravatar.cc/64?u=c4', grades:[11,12], lists:['11B','12B'] },
+      { id:'c5', name:'Emily Chen',    rank:'Junior Counselor', photo:'https://i.pravatar.cc/64?u=c5', grades:[11],    lists:['11A'] },
+      { id:'c6', name:'Hassan Raza',   rank:'Junior Counselor', photo:'https://i.pravatar.cc/64?u=c6', grades:[12],    lists:['12A'] },
+    ];
+
+    const NAMES = ['Ahmed Khan','Riya Sharma','Omar Ali','Sara Malik','Ishaan Verma','Fatima Noor','Zainab Patel','Kabir Chauhan','Noah Smith','Aisha Khan','Emily Chen','Hassan Raza','Maya Gupta','Liam Jones','Zara Qureshi','Arjun Nair','Nadia Rahman','Yusuf Iqbal','Karan Mehta','Priya Das'];
+    function mkStudent(id, name, grade, listKey){
+      const statuses = ['track','help','active'];
+      return { id, name, grade, listKey, status: statuses[id.length%3], lastActiveHours: Math.floor(1+Math.random()*72), assignedTo:null };
+    }
+    const STUDENTS = {
+      '11A': Array.from({length:14}, (_,i)=> mkStudent('11A_'+i, NAMES[i%NAMES.length], 11, '11A')),
+      '11B': Array.from({length:12}, (_,i)=> mkStudent('11B_'+i, NAMES[(i+4)%NAMES.length], 11, '11B')),
+      '12A': Array.from({length:16}, (_,i)=> mkStudent('12A_'+i, NAMES[(i+8)%NAMES.length], 12, '12A')),
+      '12B': Array.from({length:15}, (_,i)=> mkStudent('12B_'+i, NAMES[(i+2)%NAMES.length], 12, '12B')),
+    };
+
+    /***********************
+     * COLOR PALETTE (fixed)
+     ***********************/
+    const PALETTE = [
+      '#e11d48','#06b6d4','#22c55e','#f59e0b','#8b5cf6','#ef4444','#10b981','#3b82f6',
+      '#a855f7','#fb7185','#14b8a6','#f97316','#84cc16','#0ea5e9','#f43f5e','#64748b',
+      '#ec4899','#7c3aed','#059669','#d97706'
+    ];
+
+    /***************
+     * Page State
+     ***************/
+    let currentListKey = 'ALL';     // 'ALL' | '11A' | '11B' ...
+    let currentListName = 'ALL';
+    let currentGradeFilter = null;  // '11' | '12' (ALL only)
+    let currentChip = null;         // 'active'|'help'|'track'|'unassigned'
+    let selectedUnassignedList = null; // for Assign block left nav
+    let assignSelections = new Set();  // student ids in assign table
+    let pendingDnD = null;             // {studentId, fromId, toId, listKey}
+    let wlCollapsed = false;           // workload collapsed?
+    let wlChart = null;                // Chart.js instance
+    let addCounselorTargetListKey = null;
+
+    /***************
+     * Helpers
+     ***************/
+    const qs = (s, root=document)=>root.querySelector(s);
+    const qsa = (s, root=document)=>[...root.querySelectorAll(s)];
+    const byId = id => document.getElementById(id);
+
+    function ensureCounselorColors(){
+      COUNSELORS = COUNSELORS.map((c,i)=> ({ ...c, color: PALETTE[i % PALETTE.length] }));
+    }
+
+    function studentsInScope(){
+      if(currentListKey==='ALL'){
+        let arr = Object.values(STUDENTS).flat();
+        if(currentGradeFilter) arr = arr.filter(s=>String(s.grade)===String(currentGradeFilter));
+        return arr;
+      }
+      return [...(STUDENTS[currentListKey]||[])];
+    }
+
+    function counselorsInScope(){
+      const q = qs('#searchInput').value.trim().toLowerCase();
+      if(currentListKey==='ALL'){
+        let base = COUNSELORS;
+        if(currentGradeFilter){ base = base.filter(c=>c.grades.includes(Number(currentGradeFilter))); }
+        return base.filter(c=>!q || c.name.toLowerCase().includes(q));
+      } else {
+        return COUNSELORS.filter(c => c.lists.includes(currentListKey) && (!q || c.name.toLowerCase().includes(q)));
+      }
+    }
+
+    function countsByCounselor(listKey = currentListKey){
+      const map = new Map(COUNSELORS.map(c=>[c.id,0]));
+      const pool = (listKey==='ALL') ? studentsInScope() : (STUDENTS[listKey] || []);
+      for(const s of pool){ if(s.assignedTo && map.has(s.assignedTo)) map.set(s.assignedTo, map.get(s.assignedTo)+1); }
+      return map;
+    }
+    function totalStudentsInScope(){
+      return (currentListKey==='ALL') ? studentsInScope().length : (STUDENTS[currentListKey]||[]).length;
+    }
+    function unassignedIn(listKey){
+      const arr = listKey==='ALL' ? studentsInScope() : (STUDENTS[listKey]||[]);
+      return arr.filter(s=>!s.assignedTo);
+    }
+
+    function balanceScore(arr){
+      const mean = arr.reduce((a,b)=>a+b,0)/(arr.length||1);
+      const stdev = Math.sqrt(arr.reduce((a,b)=>a+(b-mean)**2,0)/(arr.length||1));
+      if(mean===0) return 100;
+      return Math.max(0, 100 - Math.min(100, (stdev/mean)*100));
+    }
+    function healthClass(count, ideal){
+      const dev = Math.abs((count-ideal)/(ideal||1));
+      if(dev<=0.10) return 'ok';
+      if(dev<=0.25) return 'warn';
+      return 'bad';
+    }
+    function scoreClass(score){
+      if(score>=86) return 'score-ok';
+      if(score>=61) return 'score-warn';
+      return 'score-bad';
+    }
+
+    /*****************
+     * Assign Block + Quick Assign
+     *****************/
+    function renderAssignBlock(){
+      const anyUnassigned = LISTS.some(l => unassignedIn(l.key).length>0);
+      const block = byId('assignBlock');
+      block.classList.toggle('hidden', !anyUnassigned);
+      if(!anyUnassigned) return;
+
+      const totalUnassigned = LISTS.reduce((a,l)=>a+unassignedIn(l.key).length,0);
+      byId('assignBadge').textContent = `${totalUnassigned} unassigned`;
+
+      const nav = byId('assignListNav'); nav.innerHTML = '';
+      const listsWith = LISTS.filter(l=>unassignedIn(l.key).length>0);
+      if(!selectedUnassignedList){ selectedUnassignedList = listsWith[0]?.key || null; }
+
+      for(const l of listsWith){
+        const item = document.createElement('div');
+        item.className = 'item '+(selectedUnassignedList===l.key?'active':'');
+        item.innerHTML = `<span>${l.label}</span><span class="text-xs bg-white/10 px-2 py-0.5 rounded-full">${unassignedIn(l.key).length}</span>`;
+        item.addEventListener('click', ()=>{ selectedUnassignedList = l.key; renderAssignTable(); renderAssignBlock(); });
+        nav.appendChild(item);
+      }
+
+      renderAssignTable();
+      renderQuickAssign();
+    }
+
+    function renderAssignTable(){
+      const body = byId('assignTableBody'); body.innerHTML = '';
+      assignSelections.clear();
+      byId('assignSelectAll').checked=false;
+      const arr = unassignedIn(selectedUnassignedList);
+      for(const s of arr){
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-[var(--bg-tertiary)] hover:bg-[var(--bg-tertiary)]';
+        tr.innerHTML = `
+          <td class="px-4 py-2"><input type="checkbox" class="a-row rounded border-[var(--card-border)] bg-transparent"/></td>
+          <td class="px-4 py-2">${s.name}</td>
+          <td class="px-4 py-2">${s.grade}</td>
+          <td class="px-4 py-2">${s.lastActiveHours}h ago</td>
+          <td class="px-4 py-2">${s.status==='help'?'🚩 Needs Help':(s.status==='active'?'📈 Active':'✅ On Track')}</td>
+        `;
+        tr.querySelector('.a-row').addEventListener('change', (e)=>{
+          if(e.target.checked) assignSelections.add(s.id); else assignSelections.delete(s.id);
+          updateAssignButtons();
+          updateQuickAssignEnabled();
+        });
+        body.appendChild(tr);
+      }
+      updateAssignButtons();
+      updateQuickAssignEnabled();
+    }
+
+    function updateAssignButtons(){
+      const hasSel = assignSelections.size>0;
+      const hdrAssign = byId('btnAssignCounselorHdr');
+      const hdrSmart  = byId('btnSmartAssignHdr');
+      [hdrAssign, hdrSmart].forEach(b=>{ b.disabled = !hasSel; b.classList.toggle('btn-disabled', !hasSel); });
+    }
+
+    function renderQuickAssign(){
+      const wrap = byId('quickAssignPills'); if(!wrap) return;
+      const listKey = selectedUnassignedList;
+      if(!listKey){ wrap.innerHTML = `<div class="text-xs text-[var(--text-secondary)]">No list selected.</div>`; return; }
+
+      const eligible = COUNSELORS.filter(c=>c.lists.includes(listKey));
+      const counts = countsByCounselor(listKey);
+
+      wrap.innerHTML = eligible.map(c => `
+        <button class="qa-pill disabled" data-cid="${c.id}" title="Assign to ${c.name}">
+          <img src="${c.photo}" class="w-6 h-6 rounded-full object-cover"/>
+          <span>${c.name}</span>
+          <span class="count">${counts.get(c.id)||0}</span>
+        </button>
+      `).join('') || `<div class="text-xs text-[var(--text-secondary)]">No counselors in this list yet.</div>`;
+
+      wrap.querySelectorAll('.qa-pill').forEach(p=>{
+        p.addEventListener('click', ()=>{
+          if(p.classList.contains('disabled')) return;
+          const cid = p.dataset.cid;
+          performAssignTo(cid);
+        });
+      });
+
+      updateQuickAssignEnabled();
+    }
+
+    function updateQuickAssignEnabled(){
+      const hasSel = assignSelections.size>0;
+      qsa('#quickAssignPills .qa-pill').forEach(p => p.classList.toggle('disabled', !hasSel));
+      const hint = byId('qaHint'); if(hint) hint.classList.toggle('hidden', hasSel);
+    }
+
+    function openAssignModal(){
+      const listKey = selectedUnassignedList;
+      byId('assignModalList').textContent = LISTS.find(l=>l.key===listKey)?.label || listKey;
+
+      // simple WL summary for modal
+      const counts = countsByCounselor(listKey);
+      const eligible = COUNSELORS.filter(c=>c.lists.includes(listKey));
+      byId('assignModalWL').innerHTML = eligible.map(c=>`
+        <div class="flex items-center justify-between text-sm">
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:${c.color}"></span>${c.name}</div>
+          <div class="text-[var(--text-secondary)]">${counts.get(c.id)||0} students</div>
+        </div>
+      `).join('');
+
+      const grid = byId('assignCounselorGrid'); grid.innerHTML='';
+      eligible.forEach(c=>{
+        const gradePills = c.grades.map(g=>`<span class="grade-pill-solid">Grade ${g}</span>`).join(' ');
+        const label = document.createElement('label');
+        label.className = 'c-card cursor-pointer flex items-center gap-3';
+        label.innerHTML = `
+          <input type="radio" name="assignOne" value="${c.id}" class="accent-purple-500">
+          <span class="w-8 h-8 rounded-lg" style="background:${c.color}"></span>
+          <img src="${c.photo}" class="w-10 h-10 rounded-full object-cover" alt="">
+          <div class="flex-1">
+            <div class="font-semibold">${c.name}</div>
+            <div class="text-xs text-[var(--text-secondary)] mb-1">${c.rank||''}</div>
+            <div class="flex flex-wrap gap-2">${gradePills}</div>
+          </div>
+        `;
+        grid.appendChild(label);
+      });
+      byId('confirmAssign').disabled = true; byId('confirmAssign').classList.add('btn-disabled');
+      byId('assignModal').classList.remove('hidden');
+
+      grid.addEventListener('change', ()=>{ byId('confirmAssign').disabled=false; byId('confirmAssign').classList.remove('btn-disabled'); }, {once:true});
+    }
+    function closeAssignModal(){ byId('assignModal').classList.add('hidden'); }
+
+    function performAssignTo(cId){
+      const ids = Array.from(assignSelections);
+      const arr = STUDENTS[selectedUnassignedList];
+      ids.forEach(id=>{
+        const s = arr.find(x=>x.id===id);
+        if(s) s.assignedTo = cId;
+      });
+      assignSelections.clear();
+      closeAssignModal();
+      const lbl = LISTS.find(l=>l.key===selectedUnassignedList)?.label || selectedUnassignedList;
+      setActiveTab(selectedUnassignedList, lbl);
+      renderEverything();
+      document.getElementById('workloadSection')?.scrollIntoView({behavior:'smooth'});
+    }
+
+    function smartAssign(){
+      const ids = Array.from(assignSelections);
+      const listKey = selectedUnassignedList;
+      const elig = COUNSELORS.filter(c=>c.lists.includes(listKey)).map(c=>c.id);
+      if(!ids.length || !elig.length) return;
+      const counts = countsByCounselor(listKey);
+      ids.sort(()=>Math.random()-0.5);
+      ids.forEach(id=>{
+        let minC = null, minVal = Infinity;
+        for(const cid of elig){
+          const v = counts.get(cid) ?? 0;
+          if(v < minVal){ minVal = v; minC = cid; }
+        }
+        const s = (STUDENTS[listKey]||[]).find(x=>x.id===id);
+        if(s){ s.assignedTo = minC; counts.set(minC, (counts.get(minC)||0)+1); }
+      });
+      assignSelections.clear();
+      const lbl = LISTS.find(l=>l.key===listKey)?.label || listKey;
+      setActiveTab(listKey, lbl);
+      renderEverything();
+      document.getElementById('workloadSection')?.scrollIntoView({behavior:'smooth'});
+    }
+
+    byId('btnAssignCounselorHdr').addEventListener('click', openAssignModal);
+    byId('btnSmartAssignHdr').addEventListener('click', smartAssign);
+    byId('closeAssignModal').addEventListener('click', closeAssignModal);
+    byId('confirmAssign').addEventListener('click', ()=>{
+      const chosen = qs('#assignCounselorGrid input[name="assignOne"]:checked')?.value;
+      if(!chosen) return; performAssignTo(chosen);
+    });
+
+    byId('assignSelectAll').addEventListener('change', (e)=>{
+      const checked = e.target.checked;
+      qsa('#assignTableBody .a-row').forEach(cb=>{
+        cb.checked = checked;
+        const row = cb.closest('tr');
+        const name = row?.children[1]?.textContent;
+        const id = findStudentIdByNameInList(name, selectedUnassignedList);
+        if(id){ if(checked) assignSelections.add(id); else assignSelections.delete(id); }
+      });
+      updateAssignButtons();
+      updateQuickAssignEnabled();
+    });
+    function findStudentIdByNameInList(name, key){
+      return (STUDENTS[key]||[]).find(s=>s.name===name && !s.assignedTo)?.id || null;
+    }
+
+    // Collapse/expand Assign block
+    byId('collapseAssign').addEventListener('click', ()=>{
+      const body = byId('assignBody');
+      const hidden = body.classList.toggle('hidden');
+      byId('collapseAssign').querySelector('.material-icons').textContent = hidden ? 'expand_more' : 'expand_less';
+      // Hide only action buttons when collapsed; keep "Add Counselor" visible
+      byId('btnAssignCounselorHdr').classList.toggle('hidden', hidden);
+      byId('btnSmartAssignHdr').classList.toggle('hidden', hidden);
+    });
+
+    // Header "Add Counselor" adds to the selected unassigned list (appears in Quick Assign)
+    byId('btnAddCounselorHdr').addEventListener('click', ()=>{
+      const target = selectedUnassignedList || currentListKey;
+      if(!target || target==='ALL') return;
+      openAddCounselorModal(target);
+    });
+
+    /*****************
+     * Tabs + heading
+     *****************/
+    function renderTabs(){
+      const tabAll = byId('tabAll');
+      tabAll.classList.toggle('tab-all-active', currentListKey==='ALL');
+
+      const row = byId('listTabs'); row.innerHTML = '';
+      for(const l of LISTS){
+        const a = document.createElement('a');
+        a.href='#'; a.dataset.key=l.key; a.className='tab-link';
+        a.innerHTML = `<span>${l.label}</span>`;
+        if(currentListKey===l.key) a.classList.add('tab-link-active');
+        a.addEventListener('click',(e)=>{ e.preventDefault(); setActiveTab(l.key, l.label); });
+        row.appendChild(a);
+      }
+    }
+    function setActiveTab(key,label){
+      currentListKey = key; currentListName = label;
+      if(currentListKey!=='ALL'){ currentGradeFilter=null; }
+      renderTabs();
+      renderEverything();
+    }
+    byId('tabAll').addEventListener('click',(e)=>{ e.preventDefault(); setActiveTab('ALL','ALL'); });
+
+    function renderContextHeading(){
+      const heading = byId('contextHeading');
+      let title = (currentListKey==='ALL') ? (currentGradeFilter? (currentGradeFilter==='11'?'11th Grade':'12th Grade') : 'ALL') : `List: ${currentListName}`;
+      heading.textContent = title + (currentChip? ` — ${chipLabel(currentChip)}` : '');
+
+      // Show grade pills only for ALL
+      byId('gradePillsHeading').classList.toggle('hidden', currentListKey!=='ALL');
+
+      // Show Add Counselor button only for LIST views
+      byId('btnAddCounselor').classList.toggle('hidden', currentListKey==='ALL');
+    }
+
+    /*****************
+     * Workload Balance (ALL & LIST unified)
+     *****************/
+    function updateWlLogo(colors){
+      const el = byId('wlLogo');
+      if(!el) return;
+      const gradient = (colors && colors.length) ? colors.join(',') : '#9F7AEA,#60A5FA,#34D399,#F59E0B';
+      el.style.setProperty('--wl-colors', gradient);
+    }
+
+    function renderWorkload(){
+      const total = totalStudentsInScope();
+      const scopeC = counselorsInScope();
+      const countsMap = countsByCounselor(currentListKey);
+      const countsArr = scopeC.map(c=>countsMap.get(c.id)||0);
+      const idealCount = (total || 1) / (scopeC.length || 1);
+      const idealPct = Math.round((idealCount/(total||1))*100);
+
+      // Score in header (color coded) + info button inside badge
+      const score = +balanceScore(countsArr).toFixed(1);
+      const scCls = scoreClass(score);
+      const scEl = byId('wlHeaderScore');
+      scEl.className = 'balance-score '+scCls;
+      scEl.innerHTML = `Balance Score ${Math.round(score)} <button id="wlInfo" class="score-info">i</button>`;
+
+      // Title text
+      byId('wlTitle').textContent = (currentListKey==='ALL')
+        ? 'Workload Balance — All Lists'
+        : `Workload Balance — ${currentListName}`;
+
+      // Build pie data
+      const arr = (currentListKey==='ALL') ? studentsInScope() : (STUDENTS[currentListKey]||[]);
+      const totals = new Map(); scopeC.forEach(c=>totals.set(c.id, 0));
+      let unassigned = 0;
+      arr.forEach(s=>{
+        if(!s.assignedTo) unassigned++;
+        else if(totals.has(s.assignedTo)) totals.set(s.assignedTo, totals.get(s.assignedTo)+1);
+      });
+
+      // Update donut logo colors
+      updateWlLogo(scopeC.map(c=>c.color));
+
+      // Chart.js pie (multi-color)
+      const labels = scopeC.map(c=>c.name).concat(unassigned>0?['Unassigned']:[]);
+      const data = scopeC.map(c=>totals.get(c.id)||0).concat(unassigned>0?[unassigned]:[]);
+      const colors = scopeC.map(c=>c.color).concat(unassigned>0?['#6b7280']:[]);
+      const ctx = byId('wlPie').getContext('2d');
+      if(wlChart) wlChart.destroy();
+      wlChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: 'var(--card-dark)', borderWidth: 2, hoverOffset: 12 }]},
+        options: {
+          responsive:true, maintainAspectRatio:true, cutout:'55%',
+          plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=>{
+            const total = data.reduce((a,b)=>a+b,0) || 1;
+            const val = ctx.raw||0;
+            const pct = ((val/total)*100).toFixed(1);
+            return `${ctx.label}: ${val} (${pct}%)`;
+          }}}},
+          animation:{ animateRotate:true, animateScale:true, duration:800, easing:'easeInOutCubic' }
+        }
+      });
+
+      // Legend
+      byId('pieLegend').innerHTML = labels.map((lbl, i)=>`
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-sm" style="background:${colors[i]}"></span>
+          <span>${lbl}</span>
+          <span class="ml-auto font-mono text-gray-400">${data[i]||0}</span>
+        </div>
+      `).join('');
+
+      // Bars (Ideal first)
+      const wrap = byId('wlBars'); wrap.innerHTML='';
+      wrap.insertAdjacentHTML('beforeend', barRowDual('Ideal (even split)', Math.round(idealCount), idealPct, idealPct, 'ok', true));
+      scopeC.forEach(c=>{
+        const count = totals.get(c.id)||0;
+        const share = (count/(arr.length||1))*100;
+        const shareInt = Math.round(share);
+        const hc = healthClass(count, idealCount);
+        wrap.insertAdjacentHTML('beforeend', barRowDual(c.name, count, shareInt, idealPct, hc, false, c.id, c.color));
+      });
+
+      // Animate widths each time
+      requestAnimationFrame(()=>{ qsa('.bar-fill').forEach(el=>{ const w=el.getAttribute('data-w'); if(w!=null){ el.style.width = w+'%'; }}); });
+      // enable tooltips on bars
+      enableTooltips();
+    }
+
+    // Build a dual bar row (Actual vs Ideal with delta)
+    function barRowDual(label, count, shareInt, idealPct, hc, isIdeal=false, cid=null, color=null){
+      const fillColor = isIdeal ? 'var(--accent-purple)' : (hc==='ok' ? 'var(--ok)' : (hc==='warn' ? 'var(--warn)' : 'var(--bad)'));
+      const shellCls = isIdeal ? 'wl-ideal' : 'p-3 rounded-lg border border-[var(--card-border)] bg-[var(--bg-secondary)]';
+      const icon  = isIdeal ? '<span class="material-icons text-sm mr-1">flag</span>' : '';
+      const idealW = Math.min(100, Math.max(0, idealPct));
+      const actualW = Math.min(100, Math.max(0, shareInt));
+      const deltaLeft = Math.min(actualW, idealW);
+      const deltaWidth = Math.abs(actualW - idealW);
+      const deltaDir = shareInt>=idealPct ? 'plus' : 'minus';
+      const tip = isIdeal ? '' : `data-tip="${deltaDir==='plus' ? 'Reduce' : 'Add'} ${Math.abs(Math.round(idealPct - shareInt))}% (${deltaStudentsText(shareInt, idealPct)}) to reach ideal"`;
+      const colorDot = (!isIdeal && color) ? `<span class="w-2.5 h-2.5 rounded-sm" style="background:${color}"></span>` : '';
+
+      return `
+        <div class="${shellCls}">
+          <div class="flex items-center justify-between mb-1 text-sm">
+            <div class="flex items-center gap-2">${icon}${colorDot}<span class="font-medium">${label}</span></div>
+            <span class="text-[var(--text-secondary)]">${count} students · <span class='percent' style="color:${fillColor}">${shareInt}%</span></span>
+          </div>
+          <div class="bar dual" ${tip}>
+            <div class="ideal" style="width:${idealW}%;"></div>
+            <div class="bar-fill actual" data-w="${actualW}" style="width:0%; background:${fillColor}"></div>
+            ${isIdeal ? '' : `<div class="delta ${deltaDir}" style="left:${deltaLeft}%; width:${deltaWidth}%"></div>`}
+          </div>
+        </div>`;
+    }
+    function deltaStudentsText(actualPct, idealPct){
+      const total = totalStudentsInScope() || 1;
+      const deltaPct = (idealPct - actualPct)/100;
+      const deltaStudents = Math.round(deltaPct * total);
+      const sign = deltaStudents>0 ? '+' : '';
+      return `${sign}${deltaStudents} students`;
+    }
+
+    /*****************
+     * Counselor cards + mini tables
+     *****************/
+    function chipLabel(key){
+      return key==='active'?'Active Engagement':key==='help'?'Needs Help':key==='track'?'On Track':'Unassigned';
+    }
+
+    function filteredStudentsForCard(listKey, cId){
+      let arr = (listKey==='ALL')
+        ? studentsInScope().filter(s=>s.assignedTo===cId)
+        : (STUDENTS[listKey]||[]).filter(s=>s.assignedTo===cId);
+      if(currentChip==='unassigned') arr = []; // counselor cards show assigned students only
+      if(currentChip==='active') arr = arr.filter(s=>s.status==='active');
+      if(currentChip==='help') arr = arr.filter(s=>s.status==='help');
+      if(currentChip==='track') arr = arr.filter(s=>s.status==='track');
+      return arr;
+    }
+
+    function counselorListsTable(c){
+      const scopeLists = (currentListKey==='ALL') ? c.lists : [currentListKey].filter(k=>c.lists.includes(k));
+      const rows = scopeLists.map(k=>{
+        const arr = (STUDENTS[k]||[]).filter(s=>s.assignedTo===c.id);
+        return `<tr class="border-b border-[var(--card-border)] last:border-0">
+          <td class="px-3 py-2 text-[var(--text-secondary)]">${LISTS.find(l=>l.key===k)?.label||k}</td>
+          <td class="px-3 py-2 text-right">${arr.length} students</td>
+        </tr>`;
+      }).join('');
+      return rows || `<tr><td class="px-3 py-2 text-[var(--text-secondary)]">—</td><td class="px-3 py-2 text-right">0</td></tr>`;
+    }
+
+    function dualBarHTML(actualPct, idealPct, hc){
+      const color = (hc==='ok')?'var(--ok)':(hc==='warn')?'var(--warn)':'var(--bad)';
+      const deltaDir = actualPct>=idealPct ? 'plus' : 'minus';
+      const left = Math.min(actualPct, idealPct);
+      const width = Math.abs(actualPct - idealPct);
+      const tip = `${deltaDir==='plus' ? 'Reduce' : 'Add'} ${Math.abs(Math.round(idealPct - actualPct))}% (${deltaStudentsText(actualPct, idealPct)}) to reach ideal`;
+      return `
+        <div class="bar dual" data-tip="${tip}">
+          <div class="ideal" style="width:${Math.min(100, Math.max(0, idealPct))}%"></div>
+          <div class="bar-fill actual" data-w="${Math.min(100, Math.max(0, actualPct))}" style="width:0%; background:${color}"></div>
+          <div class="delta ${deltaDir}" style="left:${left}%; width:${width}%"></div>
+        </div>`;
+    }
+
+    function renderCards(){
+      const grid = byId('cardGrid'); grid.innerHTML='';
+      const scopeC = counselorsInScope();
+      const total = totalStudentsInScope();
+      const ideal = (total||1)/(scopeC.length||1);
+      const idealPct = Math.round((ideal/(total||1))*100);
+
+      if(currentListKey==='ALL'){
+        scopeC.forEach((c,i)=>{
+          const listsTable = counselorListsTable(c);
+          const assignedCount = studentsInScope().filter(s=>s.assignedTo===c.id).length;
+          const shareInt = Math.round((assignedCount/(total||1))*100);
+          const hc = healthClass(assignedCount, ideal);
+          const gradePills = c.grades.map(g=>`<span class="grade-pill-solid">Grade ${g}</span>`).join(' ');
+
+          const card = document.createElement('article');
+          card.className = 'c-card';
+          card.style.animationDelay = `${i*50}ms`;
+          card.innerHTML = `
+            <span class="c-swatch" style="background-color:${c.color}"></span>
+            <header class="flex items-center gap-3 mb-3">
+              <img src="${c.photo}" class="w-14 h-14 rounded-xl object-cover" alt=""/>
+              <div class="flex-1">
+                <p class="font-semibold text-[16px]">${c.name}</p>
+                <p class="text-xs text-[var(--text-secondary)]">${c.rank||''}</p>
+                <div class="mt-1 flex gap-2 items-center">${gradePills}</div>
+              </div>
+            </header>
+
+            <div class="mt-2">
+              <div class="text-xs font-semibold text-white/80 mb-1">Lists</div>
+              <div class="rounded-lg border border-[var(--card-border)] overflow-hidden">
+                <table class="w-full text-xs">
+                  <tbody>
+                    ${listsTable}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="text-white/80 font-semibold">Workload %</span>
+                <span class="text-[var(--text-secondary)]">${assignedCount} students · <span class="percent" style="color:${hc==='ok'?'var(--ok)':(hc==='warn'?'var(--warn)':'var(--bad)')}">${shareInt}%</span></span>
+              </div>
+              ${dualBarHTML(shareInt, idealPct, hc)}
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      } else {
+        // LIST cards (with draggable pills)
+        const listKey = currentListKey;
+        const listArr = STUDENTS[listKey]||[];
+        scopeC.forEach((c,i)=>{
+          const students = filteredStudentsForCard(listKey, c.id);
+          const assignedCount = students.length;
+          const shareInt = Math.round((assignedCount/(listArr.length||1))*100);
+          const idealLocal = (listArr.length||1)/(scopeC.length||1);
+          const idealPctLocal = Math.round((idealLocal/(listArr.length||1))*100);
+          const hc = healthClass(assignedCount, idealLocal);
+
+          const card = document.createElement('article');
+          card.className = 'c-card'; card.dataset.counselor = c.id;
+          card.style.animationDelay = `${i*50}ms`;
+          card.innerHTML = `
+            <span class="c-swatch" style="background-color:${c.color}"></span>
+            <header class="flex items-center gap-3 mb-3 relative">
+              <img src="${c.photo}" class="w-12 h-12 rounded-xl object-cover" alt=""/>
+              <div class="flex-1">
+                <p class="font-semibold text-[16px]">${c.name}</p>
+                <p class="text-xs text-[var(--text-secondary)]">${c.rank||''}</p>
+              </div>
+            </header>
+            <div class="text-xs text-[var(--text-secondary)] mb-2">${students.length} students</div>
+            <div class="s-wrap cq:md:min-h-[3rem]">
+              ${students.map(s=>`
+                <span class="s-pill draggable" draggable="true" data-id="${s.id}">
+                  <img src="https://i.pravatar.cc/40?u=${encodeURIComponent(s.id)}" class="w-5 h-5 rounded-full object-cover"/>
+                  ${s.name}
+                </span>
+              `).join('')}
+            </div>
+            <div class="mt-3">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="text-white/80 font-semibold">Workload %</span>
+                <span class="text-[var(--text-secondary)]">${assignedCount} students · <span class="percent" style="color:${hc==='ok'?'var(--ok)':(hc==='warn'?'var(--warn)':'var(--bad)')}">${shareInt}%</span></span>
+              </div>
+              ${dualBarHTML(shareInt, idealPctLocal, hc)}
+            </div>
+          `;
+          // DnD wiring
+          card.addEventListener('dragover', e=>{ e.preventDefault(); card.classList.add('card-drop-target'); });
+          card.addEventListener('dragleave', ()=>card.classList.remove('card-drop-target'));
+          card.addEventListener('drop', e=>{
+            e.preventDefault(); card.classList.remove('card-drop-target');
+            const data = e.dataTransfer.getData('text/plain'); if(!data) return;
+            const {studentId, fromId, listKey:lk} = JSON.parse(data);
+            if(c.id===fromId) return;
+            pendingDnD = {studentId, fromId, toId:c.id, listKey:lk};
+            openConfirm({
+              title:'Confirm Reassignment',
+              message:`Move <b>${getStudentById(studentId)?.name}</b> from <b>${getCounselorById(fromId)?.name}</b> to <b>${c.name}</b> in <b>${LISTS.find(x=>x.key===lk)?.label}</b>?`,
+              onConfirm:()=>{ applyDnD(); }
+            });
+          });
+          card.querySelectorAll('.draggable').forEach(p=>{
+            p.addEventListener('dragstart', e=>{
+              const sid = p.dataset.id;
+              const pkg = { studentId:sid, fromId:c.id, listKey };
+              e.dataTransfer.setData('text/plain', JSON.stringify(pkg));
+              card.classList.add('card-drag-from');
+            });
+            p.addEventListener('dragend', ()=>{
+              qsa('.card-drag-from').forEach(x=>x.classList.remove('card-drag-from'));
+              qsa('.card-drop-target').forEach(x=>x.classList.remove('card-drop-target'));
+            });
+          });
+
+          grid.appendChild(card);
+        });
+
+        // Unassigned bucket
+        const unassigned = (listArr||[]).filter(s=>!s.assignedTo);
+        const unCard = document.createElement('article');
+        unCard.className = 'c-card'; unCard.dataset.counselor = 'UNASSIGNED';
+        unCard.innerHTML = `
+          <span class="c-swatch" style="background-color:#6b7280"></span>
+          <header class="flex items-center gap-3 mb-3">
+            <div class="w-12 h-12 rounded-xl bg-[var(--bg-tertiary)] grid place-items-center text-lg">🧷</div>
+            <div class="flex-1">
+              <p class="font-semibold">Unassigned</p>
+            </div>
+            <div class="text-xs text-[var(--text-secondary)]">${unassigned.length} students</div>
+          </header>
+          <div class="s-wrap">
+            ${unassigned.map(s=>`
+              <span class="s-pill draggable" draggable="true" data-id="${s.id}">
+                <img src="https://i.pravatar.cc/40?u=${encodeURIComponent(s.id)}" class="w-5 h-5 rounded-full object-cover"/>
+                ${s.name}
+              </span>
+            `).join('')}
+          </div>
+        `;
+        // Allow dropping back to Unassigned
+        unCard.addEventListener('dragover', e=>{ e.preventDefault(); unCard.classList.add('card-drop-target'); });
+        unCard.addEventListener('dragleave', ()=>unCard.classList.remove('card-drop-target'));
+        unCard.addEventListener('drop', e=>{
+          e.preventDefault(); unCard.classList.remove('card-drop-target');
+          const data = e.dataTransfer.getData('text/plain'); if(!data) return;
+          const {studentId, fromId, listKey:lk} = JSON.parse(data);
+          if(fromId==='UNASSIGNED') return;
+          pendingDnD = {studentId, fromId, toId:null, listKey:lk};
+          openConfirm({
+            title:'Confirm Unassign',
+            message:`Remove <b>${getStudentById(studentId)?.name}</b> from <b>${getCounselorById(fromId)?.name}</b> in <b>${LISTS.find(x=>x.key===lk)?.label}</b>?`,
+            onConfirm:()=>{ applyDnD(); }
+          });
+        });
+        // Enable dragging from Unassigned
+        unCard.querySelectorAll('.draggable').forEach(p=>{
+          p.addEventListener('dragstart', e=>{
+            const sid = p.dataset.id;
+            const pkg = { studentId:sid, fromId:'UNASSIGNED', listKey };
+            e.dataTransfer.setData('text/plain', JSON.stringify(pkg));
+            unCard.classList.add('card-drag-from');
+          });
+          p.addEventListener('dragend', ()=>{
+            qsa('.card-drag-from').forEach(x=>x.classList.remove('card-drag-from'));
+            qsa('.card-drop-target').forEach(x=>x.classList.remove('card-drop-target'));
+          });
+        });
+
+        grid.appendChild(unCard);
+      }
+
+      // animate bars in cards + tooltips
+      requestAnimationFrame(()=>{ qsa('.bar-fill').forEach(el=>{ const w=el.getAttribute('data-w'); if(w!=null){ el.style.width = w+'%'; }}); });
+      enableTooltips();
+    }
+
+    /*****************
+     * Confirm modal helpers
+     *****************/
+    const confirmModal = byId('confirmModal'); let confirmCb=()=>{};
+    function openConfirm({title='Confirm', message='Are you sure?', onConfirm=()=>{}}){
+      byId('confirmTitle').textContent = title;
+      byId('confirmMessage').innerHTML = message;
+      confirmCb = onConfirm;
+      confirmModal.classList.remove('hidden');
+    }
+    function closeConfirm(){ confirmModal.classList.add('hidden'); confirmCb=()=>{}; }
+    byId('confirmCancel').addEventListener('click', closeConfirm);
+    confirmModal.addEventListener('click',(e)=>{ if(e.target.id==='confirmModal') closeConfirm(); });
+    byId('confirmOk').addEventListener('click',()=>{ try{ confirmCb(); } finally{ closeConfirm(); } });
+
+    function applyDnD(){
+      if(!pendingDnD) return;
+      const {studentId, toId, listKey} = pendingDnD;
+      const arr = STUDENTS[listKey]||[];
+      const s = arr.find(x=>x.id===studentId);
+      if(s){ s.assignedTo = toId || null; }
+      pendingDnD = null;
+      renderEverything();
+    }
+    function getCounselorById(id){ return COUNSELORS.find(c=>c.id===id); }
+    function getStudentById(id){ return Object.values(STUDENTS).flat().find(s=>s.id===id); }
+
+    /*****************
+     * Add Counselor TO LIST modal logic
+     *****************/
+    function openAddCounselorModal(listOverride=null){
+      const lk = listOverride || currentListKey;
+      if(lk==='ALL') return; // only for list view / specific list
+      addCounselorTargetListKey = lk;
+      byId('addCounselorListLabel').textContent = LISTS.find(l=>l.key===lk)?.label || lk;
+      renderAddCounselorGrid('', lk);
+      byId('addCounselorModal').classList.remove('hidden');
+    }
+    function closeAddCounselorModal(){ byId('addCounselorModal').classList.add('hidden'); }
+    byId('addCounselorClose').addEventListener('click', closeAddCounselorModal);
+    byId('addCounselorModal').addEventListener('click', (e)=>{ if(e.target.id==='addCounselorModal') closeAddCounselorModal(); });
+
+    function renderAddCounselorGrid(query, targetListKey){
+      const lk = targetListKey || addCounselorTargetListKey || currentListKey;
+      const already = new Set(COUNSELORS.filter(c=>c.lists.includes(lk)).map(c=>c.id));
+      const options = COUNSELORS.filter(c=>!already.has(c.id) && (!query || c.name.toLowerCase().includes(query.toLowerCase())));
+      const grid = byId('addCounselorGrid');
+      grid.innerHTML = options.map(c => `
+        <label class="c-card cursor-pointer flex items-start gap-3">
+          <input type="checkbox" class="accb mt-1" value="${c.id}">
+          <span class="c-swatch" style="background-color:${c.color}"></span>
+          <img src="${c.photo}" class="w-14 h-14 rounded-xl object-cover" alt="">
+          <div class="flex-1">
+            <div class="font-semibold">${c.name}</div>
+            <div class="text-xs text-[var(--text-secondary)] mb-1">${c.rank||''}</div>
+            <div class="flex flex-wrap gap-2 mb-2">
+              ${c.grades.map(g=>`<span class="grade-pill-solid">Grade ${g}</span>`).join('')}
+            </div>
+            <div class="text-[10px] text-[var(--text-secondary)]">
+              In lists: ${c.lists.map(k=>LISTS.find(l=>l.key===k)?.label||k).join(', ') || '—'}
+            </div>
+          </div>
+        </label>
+      `).join('') || `<div class="text-sm text-[var(--text-secondary)]">All counselors are already in this list.</div>`;
+      byId('addCounselorConfirm').disabled = true;
+      byId('addCounselorConfirm').classList.add('btn-disabled');
+    }
+    byId('addCounselorSearch').addEventListener('input', (e)=> renderAddCounselorGrid(e.target.value, addCounselorTargetListKey));
+    byId('addCounselorGrid').addEventListener('change', ()=>{
+      const has = document.querySelectorAll('#addCounselorGrid .accb:checked').length>0;
+      byId('addCounselorConfirm').disabled = !has;
+      byId('addCounselorConfirm').classList.toggle('btn-disabled', !has);
+    });
+    byId('addCounselorConfirm').addEventListener('click', ()=>{
+      const checks = [...document.querySelectorAll('#addCounselorGrid .accb:checked')];
+      if(!checks.length) return;
+      const lk = addCounselorTargetListKey || currentListKey;
+      checks.forEach(cb=>{
+        const c = COUNSELORS.find(x=>x.id===cb.value);
+        if(c && !c.lists.includes(lk)) c.lists.push(lk);
+      });
+      closeAddCounselorModal();
+      renderEverything();
+    });
+
+    /*****************
+     * Add NEW Counselor (global) modal logic
+     *****************/
+    function openAddNewCounselorModal(){
+      // build list chips with star toggles
+      const wrap = byId('newCLists'); wrap.innerHTML='';
+      LISTS.forEach(l=>{
+        const chip = document.createElement('button');
+        chip.type='button';
+        chip.className='chip flex items-center justify-between';
+        chip.innerHTML = `<span>${l.label}</span><span class="material-icons text-sm ml-2">star_border</span>`;
+        chip.dataset.key = l.key; chip.dataset.star='0'; chip.addEventListener('click', ()=>{
+          const on = chip.dataset.star === '1';
+          chip.dataset.star = on ? '0' : '1';
+          chip.querySelector('.material-icons').textContent = on ? 'star_border' : 'star';
+        });
+        wrap.appendChild(chip);
+      });
+      byId('newCName').value='';
+      byId('newCRank').value='Senior Counselor';
+      byId('newCPhoto').value='';
+      byId('newCGrade11').checked=false;
+      byId('newCGrade12').checked=false;
+      byId('newCPreview').src='https://i.pravatar.cc/112?u=new';
+      byId('addNewCounselorModal').classList.remove('hidden');
+    }
+    function closeAddNewCounselorModal(){ byId('addNewCounselorModal').classList.add('hidden'); }
+    byId('addNewCounselorClose').addEventListener('click', closeAddNewCounselorModal);
+    byId('addNewCounselorModal').addEventListener('click', (e)=>{ if(e.target.id==='addNewCounselorModal') closeAddNewCounselorModal(); });
+    byId('newCPhoto').addEventListener('input', (e)=>{ byId('newCPreview').src = e.target.value || 'https://i.pravatar.cc/112?u=new'; });
+    byId('btnAddNewCounselor').addEventListener('click', openAddNewCounselorModal);
+    byId('addNewCounselorSave').addEventListener('click', ()=>{
+      const name = byId('newCName').value.trim();
+      if(!name) return alert('Please enter a name.');
+      const id = 'c'+Date.now();
+      const rank = byId('newCRank').value;
+      const photo = byId('newCPhoto').value || `https://i.pravatar.cc/64?u=${encodeURIComponent(id)}`;
+      const grades = [ byId('newCGrade11').checked?11:null, byId('newCGrade12').checked?12:null ].filter(Boolean);
+      const listButtons = qsa('#newCLists .chip');
+      const lists = listButtons.map(b=>b.dataset.key); // include all displayed lists
+      const starred = new Set(listButtons.filter(b=>b.dataset.star==='1').map(b=>b.dataset.key));
+      const counselor = { id, name, rank, photo, grades: grades.length?grades:[11,12], lists, starredLists:[...starred] };
+      counselor.color = PALETTE[COUNSELORS.length % PALETTE.length];
+      COUNSELORS.push(counselor);
+      closeAddNewCounselorModal();
+      renderEverything();
+    });
+
+    /*****************
+     * Events & UI Glue
+     *****************/
+    // WL collapse (make inner area collapsible)
+    byId('wlCollapseToggle').addEventListener('click', ()=>{
+      const inner = byId('wlContainer')?.querySelector('.wl-inner');
+      const icon = byId('wlCollapseToggle').querySelector('.material-icons');
+      const hide = inner.classList.toggle('hidden');
+      icon.textContent = hide ? 'expand_more' : 'expand_less';
+    });
+
+    // Balance score info modal (delegate since wlInfo button is re-rendered)
+    byId('workloadManager').addEventListener('click', (e)=>{
+      if(e.target && e.target.id==='wlInfo'){ byId('scoreInfoModal').classList.remove('hidden'); }
+    });
+    byId('scoreInfoClose').addEventListener('click', ()=> byId('scoreInfoModal').classList.add('hidden'));
+    byId('scoreInfoModal').addEventListener('click', (e)=>{ if(e.target.id==='scoreInfoModal') byId('scoreInfoModal').classList.add('hidden'); });
+
+    // chips
+    qsa('.filter-chip').forEach(chip=>{
+      chip.addEventListener('click',()=>{
+        qsa('.filter-chip').forEach(c=>c.classList.remove('active'));
+        if(currentChip===chip.dataset.filter){ currentChip=null; }
+        else { currentChip = chip.dataset.filter; chip.classList.add('active'); }
+        renderEverything();
+      });
+    });
+
+    // grade pills (ALL only, near heading)
+    qsa('#gradePillsHeading button').forEach(p=>{
+      p.addEventListener('click',()=>{
+        qsa('#gradePillsHeading button').forEach(x=>x.classList.remove('ring-2','ring-purple-400'));
+        if(currentGradeFilter===p.dataset.grade){ currentGradeFilter=null; }
+        else { currentGradeFilter=p.dataset.grade; p.classList.add('ring-2','ring-purple-400'); }
+        renderEverything();
+      });
+    });
+
+    // search
+    byId('searchInput').addEventListener('input', ()=> renderEverything());
+
+    // Add Counselor to current list (button near heading)
+    byId('btnAddCounselor').addEventListener('click', ()=> openAddCounselorModal(currentListKey));
+
+    /*****************
+     * Tooltips for [data-tip]
+     *****************/
+    function enableTooltips(){
+      const tt = document.getElementById('globalTT') || (()=>{ const d=document.createElement('div'); d.id='globalTT'; d.className='tt hidden'; document.body.appendChild(d); return d; })();
+      qsa('[data-tip]').forEach(el=>{
+        el.addEventListener('mousemove', e=>{
+          tt.textContent = el.getAttribute('data-tip')||'';
+          tt.style.left = (e.pageX)+'px';
+          tt.style.top = (e.pageY-10)+'px';
+          tt.classList.remove('hidden');
+        });
+        el.addEventListener('mouseleave', ()=> tt.classList.add('hidden'));
+      });
+    }
+
+    /*****************
+     * Render entrypoint
+     *****************/
+    function renderEverything(){
+      ensureCounselorColors();
+      renderAssignBlock();
+      renderTabs();
+      renderWorkload();
+      renderContextHeading();
+      renderCards();
+      renderAllCounselors();
+    }
+
+    /*****************
+     * ALL counselors (bottom section)
+     *****************/
+    function renderAllCounselors(){
+      const grid = byId('allCounselorsGrid'); grid.innerHTML='';
+      COUNSELORS.forEach(c=>{
+        const card = document.createElement('article');
+        card.className='c-card';
+        card.innerHTML = `
+          <span class="c-swatch" style="background-color:${c.color}"></span>
+          <div class="flex items-center gap-3 mb-3">
+            <img src="${c.photo}" class="w-16 h-16 rounded-xl object-cover" alt=""/>
+            <div>
+              <div class="text-lg font-bold">${c.name}</div>
+              <div class="text-sm text-[var(--text-secondary)]">${c.rank||''}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${c.grades.map(g=>`<span class="grade-pill-solid">Grade ${g}</span>`).join('')}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    /*****************
+     * Init (DUMMY seeding & colors)
+     *****************/
+    document.addEventListener('DOMContentLoaded', ()=>{
+      ensureCounselorColors();
+      // seed assignments
+      Object.keys(STUDENTS).forEach(k=>{
+        const elig = COUNSELORS.filter(c=>c.lists.includes(k)).map(c=>c.id);
+        (STUDENTS[k]||[]).forEach(s=>{
+          if(Math.random()<0.55 && elig.length){ s.assignedTo = elig[Math.floor(Math.random()*elig.length)]; }
+        });
+      });
+      renderEverything();
+    });
+  </script>
+</body>
+</html>
